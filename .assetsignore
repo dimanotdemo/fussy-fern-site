@@ -8,3 +8,4 @@ wrangler.jsonc
 .DS_Store
 _*.html
 .claude/
+src/
