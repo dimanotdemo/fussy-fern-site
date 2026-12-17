@@ -1,11 +1,15 @@
 {
   // Static support site for Sundial Garden, served by Workers static assets.
-  // Deploy: npx wrangler deploy (from this folder). Domain to be attached when bought.
+  // Deploy: npx wrangler deploy (from this folder).
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "sundial-garden-site",
   "compatibility_date": "2026-12-01",
   "account_id": "64bf389ab3f515ceb38fbf72a3328922",
   "workers_dev": true,
+  "routes": [
+    { "pattern": "sundialgarden.app", "custom_domain": true },
+    { "pattern": "www.sundialgarden.app", "custom_domain": true }
+  ],
   "assets": {
     "directory": ".",
     "not_found_handling": "404-page"
