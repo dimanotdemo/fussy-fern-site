@@ -153,8 +153,8 @@ h1, h2, h3 { font-weight: 900; text-wrap: balance; }
 .nb { white-space: nowrap; }
 .dusk { background: linear-gradient(#FFBE8F, #F0958F 9%, #A3619A 21%, #6C5093 42%, #453F80 70%, #2B2E66); padding: clamp(250px, 23vw, 330px) 20px 0; color: #fff; text-align: center; }
 .dusk .words { max-width: 800px; margin: 0 auto; } .dusk .words p { margin-inline: auto; }
-.phones { display: flex; justify-content: center; align-items: flex-end; gap: clamp(8px, 2.4vw, 40px); max-width: 1060px; margin: 60px auto 0; }
-.phones img { flex: 0 1 300px; min-width: 0; width: 28%; border-radius: 17% 17% 0 0 / 9.5% 9.5% 0 0; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.phones { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); display: flex; justify-content: center; align-items: flex-end; gap: clamp(8px, 2.4vw, 40px); max-width: 1060px; margin: 60px auto 0; }
+.phones img { flex: 0 1 300px; min-width: 0; width: 28%; border-radius: 17% 17% 0 0 / 9.5% 9.5% 0 0; }
 .phones img:nth-child(2) { flex-basis: 350px; width: 34%; }
 
 /* Night: help */
@@ -181,13 +181,13 @@ h1, h2, h3 { font-weight: 900; text-wrap: balance; }
   .hero-grid { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 16px 36px; }
   .hero-copy { display: contents; } .home h1 { font-size: clamp(46px, 13.6vw, 84px); order: 0; text-align: center; } .lead { order: 1; text-align: center; margin: 12px auto 0; font-size: 18px; } .hero .stage { order: 3; } .coach { order: 2; margin: 16px auto 0; min-height: 0; width: 100%; max-width: 30em; }
   .coach p { font-size: 17px; padding: 13px 16px; min-height: 4.3em; display: grid; align-items: center; } .coach-row { margin-top: 0; position: relative; z-index: 2; justify-content: center; height: 0; } .coach-row .button { margin-top: 12px; height: 52px; }
-  #play canvas { height: min(98vw, 47svh); min-height: 310px; }
+  #play canvas { height: min(98vw, 47svh); min-height: 310px; } #play { margin-top: 24px; }
   .dial { grid-template-columns: 84px minmax(0, 1fr); gap: 8px 14px; } .dial .button { grid-column: 1 / -1; } .dial.wide { padding: 0 8px; }
   .year { padding-inline: 16px; } .year .words { display: block; text-align: center; } .year .words p { margin: 16px auto 0; }
   .islands { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 4px; } .season h3 { font-size: 24px; } .season p { font-size: 16px; } .beads { transform: scale(0.85); }
   .today { display: block; padding-inline: 16px; text-align: center; } .today canvas { height: min(94vw, 560px); } .today .words { margin-top: 8px; } .today .words p { margin-inline: auto; } .home .facts { display: block; }
   .mine canvas { height: min(102vw, 720px); }
-  .phones { margin: 44px -20px 0; gap: 0; } .phones img { flex: none; width: 40%; } .phones img:nth-child(2) { width: 52%; margin: 0 -13%; z-index: 1; position: relative; } .dusk { overflow: hidden; }
+  .phones { margin: 44px -6px 0; gap: 0; } .phones img, .phones img:nth-child(2) { flex: none; width: 35%; } .phones img:nth-child(2) { width: 52%; margin: 0 -11%; z-index: 1; position: relative; box-shadow: 0 0 40px rgba(20, 20, 60, 0.45); } .dusk { overflow: hidden; }
   .help { padding-inline: 20px; } .help dl div { grid-template-columns: 1fr; padding: 22px 0; } .help dd { font-size: 17px; }
   .bed p { padding-inline: 20px; }
 }
