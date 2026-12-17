@@ -191,3 +191,8 @@ h1, h2, h3 { font-weight: 900; text-wrap: balance; }
   .help { padding-inline: 20px; } .help dl div { grid-template-columns: 1fr; padding: 22px 0; } .help dd { font-size: 17px; }
   .bed p { padding-inline: 20px; }
 }
+
+/* Shared left edge for the top of the page, and the last pixel of the hill */
+@media (min-width: 901px) { .top, .hero-grid { padding-inline: clamp(32px, 5vw, 72px); } }
+.mine .words p, .dusk .words p { text-wrap: balance; }
+.bed p { box-shadow: 0 3px 0 #3F7A4B; }
