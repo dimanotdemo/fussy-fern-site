@@ -49,7 +49,7 @@ export async function inbound(request, env) {
     const note = left.length ? `\n\n[Too large to pass on, see Resend: ${left.join(', ')}]` : '';
     const sender = full.reply_to?.length ? full.reply_to : [addressOf(mail.from)];
     await api('/emails', { method: 'POST', headers: { 'idempotency-key': `help-${mail.email_id}` }, body: JSON.stringify({
-      from: `"${nameOf(mail.from)} (Fussy Fern)" <${HELP}>`, to: [env.FORWARD_TO], reply_to: sender, subject: mail.subject || '(no subject)',
+      from: `"${nameOf(full.headers?.from || mail.from)} (Fussy Fern)" <${HELP}>`, to: [env.FORWARD_TO], reply_to: sender, subject: mail.subject || '(no subject)',
       text: `${full.text || (full.html ? 'This message has a formatted version only.' : '(empty message)')}${note}`, ...(full.html && { html: full.html + (note && `<p>${note.trim().replace(/[&<>]/g, '')}</p>`) }), ...(attachments.length && { attachments }),
     }) });
     return new Response('Passed on');
