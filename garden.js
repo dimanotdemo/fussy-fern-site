@@ -482,6 +482,15 @@ export class Garden extends Stage {
       const { c, r } = this.drag.over; trace(g, [L.iso(c, r), L.iso(c + 1, r), L.iso(c + 1, r + 1), L.iso(c, r + 1)]);
       g.fillStyle = 'rgba(255,255,255,0.35)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
     }
+    if (this.picked !== null && this.picked !== undefined) {
+      const beat = t ? 0.5 + 0.5 * Math.sin(t * 5) : 0.5, held = this.pieces[this.picked];
+      for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+        const own = c === held.c && r === held.r; if (!own && !this.free({ c, r }, this.picked)) continue;
+        trace(g, [L.iso(c, r), L.iso(c + 1, r), L.iso(c + 1, r + 1), L.iso(c, r + 1)]);
+        g.fillStyle = own ? `rgba(255,201,60,${0.55 + 0.3 * beat})` : `rgba(255,255,255,${0.2 + 0.16 * beat})`; g.fill();
+        g.lineWidth = own ? 2.5 : 1.5; g.strokeStyle = own ? C.sunDeep : 'rgba(255,255,255,0.75)'; g.stroke();
+      }
+    }
     if (this.compass) {
       const o = L.iso(L.cols / 2, L.rows / 2); g.font = `800 ${Math.max(12, L.a * 0.38)}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(59,51,80,0.62)';
       for (const [n, e, d] of [['N', L.iso(L.cols / 2, 0), 0], ['E', L.iso(L.cols, L.rows / 2), 1], ['S', L.iso(L.cols / 2, L.rows), 1], ['W', L.iso(0, L.rows / 2), 0]]) {

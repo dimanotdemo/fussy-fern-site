@@ -1,4 +1,4 @@
-import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=14';
+import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=17';
 
 const $ = (s, root = document) => root.querySelector(s);
 const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
@@ -8,11 +8,11 @@ const fill = (range) => range.style.setProperty('--at', `${(range.value - range.
 /* ---------- The garden you can play: the first gardens of Spring ---------- */
 
 const GARDENS = [
-  { level: level(4, 4, 0, [['fern', 1, 1, 0, 6]]), pieces: [{ kind: 'tree', c: 3, r: 0 }], answer: [[1, 2]],
-    ask: 'This fern is getting too much sun. Drag the tree to where it gives the fern some shade.', win: 'Happy fern! That is the whole idea.' },
+  { level: level(4, 4, 0, [['fern', 1, 1, 0, 6]]), pieces: [{ kind: 'tree', c: 3, r: 2 }], answer: [[1, 2]],
+    ask: 'This fern gets 7 hours of sun and wants 6\u00a0at\u00a0most. Move the tree to give it more shade.', win: 'Happy fern! That is the whole idea.' },
   { level: level(5, 4, 0, [['fern', 1, 1, 0, 6], ['sunflower', 3, 1, 8, 10]]), pieces: [{ kind: 'trellis', c: 4, r: 3 }], answer: [[1, 2]],
     ask: 'Now two of them. Shade the fern, but leave the sunflower its 8 hours.', win: 'Both happy. One more, with two pieces.' },
-  { level: level(5, 5, 0, [['lavender', 1, 1, 6, 7], ['sunflower', 3, 3, 8, 9], ['lavender', 3, 1, 6, 7]]), pieces: [{ kind: 'tree', c: 0, r: 4 }, { kind: 'lantern', c: 4, r: 0 }], answer: [[2, 2], [2, 3]],
+  { level: level(5, 5, 0, [['lavender', 1, 1, 6, 7], ['sunflower', 3, 3, 8, 9], ['lavender', 3, 1, 6, 7]]), pieces: [{ kind: 'tree', c: 0, r: 4 }, { kind: 'lantern', c: 4, r: 4 }], answer: [[2, 2], [2, 3]],
     ask: 'Three plants, two pieces. Tall pieces throw long shadows, small ones short.', win: 'You are good at this. The game has a new garden every day.' },
 ];
 
@@ -36,6 +36,16 @@ function play() {
     requestAnimationFrame(step);
   };
 
+  // Tap a piece, then a tile, just like in the app. While a piece is picked up the tiles take the taps.
+  // The tap that picks a piece up also ends as a click on the garden behind it; that one is not a tile choice.
+  let swallow = false; addEventListener('pointerdown', () => { swallow = false; }, true);
+  const pick = (i) => {
+    garden.picked = i; garden.invite = false; garden.dirty = true; box.classList.toggle('picking', i !== null);
+    if (i !== null) { garden.won = null; say.textContent = `Now tap a tile for the ${NAME[garden.pieces[i].kind]}.`; }
+  };
+  const speak = () => { const r = report(); say.textContent = r.every((x) => x.ok) ? GARDENS[n].win : misses ? wish(r.find((x) => !x.ok)) : GARDENS[n].ask; };
+  const wish = ({ p, h, ok }) => `The ${NAME[p.kind]} gets ${h} hours of sun and ${ok ? 'is happy with that.' : `wants ${h > p.hi ? `${p.hi}\u00a0at\u00a0most` : `at\u00a0least\u00a0${p.lo}`}.`}`;
+
   const place = () => {
     [...handles.children].forEach((b, i) => {
       const p = garden.pieces[i], L = garden.L; if (!p || !L) return; const m = L.mid(p), tall = p.kind === 'tree' ? 2.2 : p.kind === 'trellis' ? 1.9 : 1.2;
@@ -54,12 +64,11 @@ function play() {
       return;
     }
     misses++; garden.won = null; next.hidden = true; box.classList.remove('won');
-    const sad = report().find((r) => !r.ok), want = sad.h > sad.p.hi ? `${sad.p.hi}\u00a0at\u00a0most` : `at\u00a0least\u00a0${sad.p.lo}`;
-    say.textContent = `The ${NAME[sad.p.kind]} gets ${sad.h} hours of sun and wants ${want}.${misses === 1 ? ' At noon the sun stands in the south, so shadows fall north.' : ''}`;
+    say.textContent = `${wish(report().find((r) => !r.ok))}${misses === 1 ? ' At noon, shadows fall to the north.' : ''}`;
     show.hidden = misses < 2;
   };
   const drop = (i, t) => {
-    const from = garden.pieces[i], ok = t && garden.free(t, i); garden.drag = null;
+    const from = garden.pieces[i], ok = t && garden.free(t, i); garden.drag = null; garden.picked = null; box.classList.remove('picking');
     if (ok && (t.c !== from.c || t.r !== from.r)) { garden.pieces[i] = { kind: from.kind, ...t }; garden.drops.set(i, performance.now() / 1000); garden.invite = false; settle(); } else { garden.score(); place(); }
   };
 
@@ -70,11 +79,11 @@ function play() {
         if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); stop();
         const r = garden.canvas.getBoundingClientRect(), m = garden.L.mid(garden.pieces[i]), off = { x: e.clientX - r.left - m.x, y: e.clientY - r.top - m.y }, start = { x: e.clientX, y: e.clientY }; let moved = false;
         const move = (ev) => {
-          if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return; moved = true; garden.invite = false; b.classList.add('held');
+          if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return; moved = true; garden.invite = false; garden.picked = null; b.classList.add('held');
           const R = garden.canvas.getBoundingClientRect(), x = ev.clientX - R.left - off.x, y = ev.clientY - R.top - off.y, t = garden.L.tile(x, y), over = garden.free(t, i) ? t : null, was = garden.drag?.over;
           garden.drag = { i, x, y, over }; garden.won = null; if (over?.c !== was?.c || over?.r !== was?.r || !was !== !over) garden.score(); garden.dirty = true;
         };
-        const end = (ev) => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', end); b.removeEventListener('pointercancel', end); b.classList.remove('held'); if (moved) drop(i, ev.type === 'pointerup' ? garden.drag?.over : null); };
+        const end = (ev) => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', end); b.removeEventListener('pointercancel', end); b.classList.remove('held'); if (moved) drop(i, ev.type === 'pointerup' ? garden.drag?.over : null); else if (ev.type === 'pointerup') { pick(i); swallow = true; } };
         b.addEventListener('pointermove', move); b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
       });
       b.addEventListener('keydown', (e) => {
@@ -87,8 +96,20 @@ function play() {
     })); place();
   };
   const open = (k) => {
-    n = k; misses = 0; garden.invite = true; const G = GARDENS[n]; garden.load(G.level, G.pieces.map((p) => ({ ...p }))); say.textContent = G.ask; next.hidden = show.hidden = true; box.classList.remove('won'); build();
+    n = k; misses = 0; garden.picked = null; box.classList.remove('picking'); garden.invite = true; const G = GARDENS[n]; garden.load(G.level, G.pieces.map((p) => ({ ...p }))); say.textContent = G.ask; next.hidden = show.hidden = true; box.classList.remove('won'); build();
   };
+  garden.canvas.addEventListener('click', (e) => {
+    if (swallow) { swallow = false; return; }
+    const r = garden.canvas.getBoundingClientRect(), L = garden.L, x = e.clientX - r.left, y = e.clientY - r.top, tile = L.tile(x, y), i = garden.picked;
+    if (i !== null && i !== undefined) {
+      if (tile && garden.free(tile, i) && (tile.c !== garden.pieces[i].c || tile.r !== garden.pieces[i].r)) return drop(i, tile);
+      pick(null); return speak();
+    }
+    // A tap on a plant: it hops and says what it needs. Plants stand above their tile, so look a little lower too.
+    const hit = [0, 0.5, 1, 1.6].map((k) => L.tile(x, y + L.a * k)).map((t) => t && garden.level.plants.findIndex((p) => p.c === t.c && p.r === t.r)).find((k) => k >= 0);
+    if (hit !== undefined && hit !== null) { garden.hops.set(hit, performance.now() / 1000); garden.dirty = true; say.textContent = wish(report()[hit]); }
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.classList.contains('picking')) { pick(null); speak(); } });
   build(); setHour(garden.hour); say.textContent = GARDENS[0].ask;
   range.addEventListener('input', () => { stop(); setHour(+range.value); });
   run.addEventListener('click', () => (playing ? stop() : go(6.5, 17.5, 8)));
