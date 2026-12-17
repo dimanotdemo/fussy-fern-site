@@ -5,35 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fussy Fern: a cozy daily plant puzzle for iPhone and iPad</title>
 <link rel="canonical" href="https://fussyfern.com/">
-<meta name="description" content="A calm puzzle game about light for iPhone and iPad. Place trees and hedges so the moving sun gives every plant its hours. Try a garden right on this page.">
+<meta name="description" content="Move trees and hedges so their shadows give every plant the hours of sun it wants. A daily puzzle for iPhone and iPad. Try a garden right here.">
 <meta name="msvalidate.01" content="B52C5C83908EA4C30FB4C677C28FA28F">
-<meta name="theme-color" content="#7CCBF2">
+<meta name="theme-color" content="#FFDD7E">
 <meta name="color-scheme" content="light">
+<meta property="og:site_name" content="Fussy Fern">
 <meta property="og:title" content="Fussy Fern">
 <meta property="og:url" content="https://fussyfern.com/">
 <meta property="og:type" content="website">
 <meta property="og:description" content="Too much sun? A frown. Too little? Also a frown. A cozy plant puzzle for iPhone and iPad.">
-<meta property="og:image" content="https://fussyfern.com/assets/img/share.jpg">
+<meta property="og:image" content="https://fussyfern.com/assets/img/share.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A scowling fern in a clay pot beside a small garden with a tree and its shadow">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<script type="module" src="page.js?v=23"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["MobileApplication", "VideoGame"], "name": "Fussy Fern", "url": "https://fussyfern.com/", "image": "https://fussyfern.com/icon.png", "description": "Move trees and hedges so their shadows give every plant the hours of sun it wants.", "applicationCategory": "GameApplication", "genre": "Puzzle", "operatingSystem": "iOS 26, iPadOS 26", "publisher": {"@type": "Organization", "name": "Bernasovskiy, Inc."}}</script>
+<script type="module" src="page.js?v=24"></script>
 </head>
 <body class="home">
 
 <header class="hero">
   <nav class="top">
-    <a class="brand" href="./"><img src="icon.png" alt="" width="40" height="40">Fussy Fern</a>
+    <a class="brand" href="./"><img src="assets/img/icon-80.webp" alt="" width="40" height="40">Fussy Fern</a>
     <span class="top-links"><a href="#help">Help</a><a href="privacy.html">Privacy</a></span>
   </nav>
 
   <div class="hero-grid">
     <div class="hero-copy">
       <img class="meet" src="assets/fern-fussy.svg" alt="Fussy Fern: a bushy fern in a clay pot, leaves on hips, giving you a hard look" width="230" height="227">
-      <h1>Every plant wants it just right</h1>
-      <p class="lead">Too much sun? A frown. Too little? Also a frown. A cozy puzzle for iPhone and iPad.</p>
+      <h1><span>Every plant</span> <span>wants it</span> <span>just right</span></h1>
+      <p class="lead">Too much sun? A frown. Too little? Also a frown. A cozy puzzle for iPhone and iPad, coming soon to the App&nbsp;Store.</p>
       <div class="coach">
         <p id="say" aria-live="polite">This fern gets 7 hours of sun and wants 6 at most. Move the tree to give it more shade.</p>
         <div class="coach-row"><button id="next" class="button" type="button" hidden>Next garden</button><button id="show" class="button plain" type="button" hidden>Show me</button></div>
@@ -58,16 +63,16 @@
     <p>The sun in the game takes its true path for the time of year. Slide it along and see what one tree does to a garden in each season.</p>
   </div>
   <div class="islands">
-    <figure class="season"><canvas data-season="spring" role="img" aria-label="Spring garden with a medium shadow"></canvas><figcaption><h3>Spring</h3><span class="beads" style="--n:10"></span><p>Learn it one idea at a time. Free.</p></figcaption></figure>
-    <figure class="season"><canvas data-season="summer" role="img" aria-label="Summer garden with a short shadow"></canvas><figcaption><h3>Summer</h3><span class="beads" style="--n:12"></span><p>A high sun and short shadows.</p></figcaption></figure>
+    <figure class="season"><canvas data-season="spring" role="img" aria-label="Spring garden: the tree shades the fern part of the day"></canvas><figcaption><h3>Spring</h3><span class="beads" style="--n:10"></span><p>The tree keeps the fern in shade for four hours.</p></figcaption></figure>
+    <figure class="season"><canvas data-season="summer" role="img" aria-label="Summer garden: the shadow is too short to reach the fern"></canvas><figcaption><h3>Summer</h3><span class="beads" style="--n:12"></span><p>The sun is so high that the same shade never reaches the fern.</p></figcaption></figure>
     <figure class="season"><canvas data-season="autumn" role="img" aria-label="Autumn garden with morning and evening flowers"></canvas><figcaption><h3>Autumn</h3><span class="beads" style="--n:10"></span><p>Flowers that only count the morning, or the afternoon.</p></figcaption></figure>
-    <figure class="season"><canvas data-season="winter" role="img" aria-label="Winter garden with a very long shadow"></canvas><figcaption><h3>Winter</h3><span class="beads" style="--n:6"></span><p>Six sunny hours and long, long shadows.</p></figcaption></figure>
+    <figure class="season"><canvas data-season="winter" role="img" aria-label="Winter garden: a long shadow covers the fern all day"></canvas><figcaption><h3>Winter</h3><span class="beads" style="--n:6"></span><p>Six hours of sun all day, and the fern gets none of them.</p></figcaption></figure>
   </div>
   <div class="dial wide">
     <output id="year-clock" for="year-hour">12:00 pm</output>
     <input id="year-hour" type="range" min="6.5" max="17.5" step="0.05" value="12" aria-label="Time of day in all four seasons">
   </div>
-  <p class="note">Then there is the Wild Garden, which grows fresh gardens forever. Summer, Autumn, Winter, the Wild Garden and every past Daily come with the Full Garden, one purchase.</p>
+  <div class="note"><p><b>Free</b> Spring and the new garden every day</p><p><b>Full Garden</b> Summer, Autumn, Winter, every past Daily and the Wild Garden, which never runs out. One purchase, $4.99 in the US</p></div>
 </section>
 
 <section class="today" id="today">
@@ -75,7 +80,7 @@
   <div class="words">
     <h2>A new garden every&nbsp;day</h2>
     <p><span id="today-date">Each one uses that date's real sun.</span> Everybody gets the same garden, gentle on Monday and tough by Sunday.</p>
-    <p>Solve it, keep your streak, and share how you did without giving it away.</p>
+    <p>Solve it in the app, keep your streak, and share how you did without giving the answer away.</p>
     <p class="facts" id="today-facts"></p>
   </div>
 </section>
@@ -83,20 +88,19 @@
 <section class="mine" id="patch">
   <div class="words">
     <h2>Every puzzle you solve plants something</h2>
-    <p>It grows on an island of your own. Go on, say hello.</p>
+    <p>It grows on an island of your own. Tap a plant to see what it is.</p>
   </div>
   <canvas role="img" aria-label="My Garden: an island crowded with cactus, tulips, roses, mushrooms, a pond, a snowman and more"></canvas>
 </section>
 
 <section class="dusk">
   <div class="words">
-    <h2>No timers, <span class="nb">no lives,</span> <span class="nb">no ads</span></h2>
-    <p>Hints are free and nothing rushes you. When your device goes dark, the garden does too.</p>
+    <h2>Fern is fussy, <span class="nb">the game is not</span></h2>
+    <p>There are no timers, lives or ads, and hints are free. When your device goes dark, the garden does too.</p>
   </div>
   <div class="phones">
-    <img src="assets/img/3-daily.webp" alt="The home screen with today's garden and the week's streak" width="700" height="1250" loading="lazy">
-    <img src="assets/img/7-night.webp" alt="A garden at night, with a purple sky" width="700" height="1250" loading="lazy">
-    <img src="assets/img/4-garden.webp" alt="My Garden with 23 plants, 14 stars and a best streak of 9" width="700" height="1250" loading="lazy">
+    <img src="assets/img/game-light.webp?v=1" alt="A garden in the game by day, on a yellow sky" width="700" height="1474" loading="lazy">
+    <img src="assets/img/game-dark.webp?v=1" alt="The same garden with the device in dark mode, on a deep blue sky" width="700" height="1474" loading="lazy">
   </div>
 </section>
 
@@ -106,9 +110,10 @@
   <dl>
     <div><dt>How to play</dt><dd>Every plant shows how many hours of sunshine it wants. Place the pieces from the tray (drag them, or tap a piece and then a tile) so every plant gets its hours as the sun crosses the sky. Scrub the time slider or tap Play the day to watch the shadows move. Hints are free and unlimited.</dd></div>
     <div><dt>The Full Garden</dt><dd>One purchase unlocks Summer, Autumn, Winter, the endless Wild Garden and every past Daily. If you bought it before, or on another device with the same Apple Account, open Settings in the app and tap Restore purchases. Family Sharing is supported.</dd></div>
-    <div><dt>Progress on a new iPhone</dt><dd>Progress and your streak come back automatically through your iCloud account. Make sure iCloud is turned on for the device.</dd></div>
-    <div><dt>Daily reminder</dt><dd>Turn it on in Settings in the app and pick a time. If it does not appear, allow notifications for Fussy Fern in the iPhone's Settings app.</dd></div>
-    <div><dt>Contact</dt><dd>Found a bug or have an idea? <a href="https://github.com/dimanotdemo/fussy-fern-site/issues/new" class="nb">Send us a message</a>.</dd></div>
+    <div><dt>Progress on a new device</dt><dd>Progress and your streak come back automatically through your iCloud account. Make sure iCloud is turned on for the device.</dd></div>
+    <div><dt>Daily reminder</dt><dd>Turn it on in Settings in the app and pick a time. If it does not appear, allow notifications for Fussy Fern in your device's Settings app.</dd></div>
+    <div><dt>What you need</dt><dd>An iPhone with iOS 26 or an iPad with iPadOS 26, or anything newer. The game is coming soon to the App Store.</dd></div>
+    <div><dt>Contact</dt><dd>Found a bug or have an idea? <a href="https://github.com/dimanotdemo/fussy-fern-site/issues/new">Post it on GitHub</a>. Posts there are public and need a free GitHub account, so please leave out anything private.</dd></div>
   </dl>
 </section>
 </main>

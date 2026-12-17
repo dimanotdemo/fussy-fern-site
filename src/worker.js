@@ -1,10 +1,15 @@
 // One address for the site: http, www, the game's old address and the workers.dev address all forward to it.
+const FORWARD = ['www.fussyfern.com', 'sundialgarden.app', 'www.sundialgarden.app', 'sundial-garden-site.d-64b.workers.dev'];
+
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    const forward = ['www.fussyfern.com', 'sundialgarden.app', 'www.sundialgarden.app', 'sundial-garden-site.d-64b.workers.dev'];
     const insecure = url.hostname === 'fussyfern.com' && url.protocol === 'http:';
-    if (insecure || forward.includes(url.hostname)) return Response.redirect(`https://fussyfern.com${url.pathname}${url.search}`, 301);
-    return env.ASSETS.fetch(request);
+    if (insecure || FORWARD.includes(url.hostname)) return Response.redirect(`https://fussyfern.com${url.pathname}${url.search}`, 301);
+    const found = await env.ASSETS.fetch(request), page = new Response(found.body, found), lasting = url.searchParams.has('v') || url.pathname.startsWith('/assets/fonts/');
+    if (found.ok && lasting) page.headers.set('cache-control', 'public, max-age=31536000, immutable');
+    // no-transform keeps Cloudflare from adding its analytics script: the privacy policy says there is none.
+    else if ((found.headers.get('content-type') || '').includes('text/html')) page.headers.set('cache-control', 'public, max-age=0, must-revalidate, no-transform');
+    return page;
   },
 };

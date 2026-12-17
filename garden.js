@@ -144,13 +144,13 @@ function drawIsland(g, L) {
   }
 }
 
-/** The sun: a plain disc, lit on one side and shaded on the other like everything else, in a soft ring of light. */
+/** The sun: a plain golden disc, palest in the middle, with warm light fading out around it. No face and no rays. */
 export function drawSun(g, x, y, r, { dim = false } = {}) {
-  g.save();
-  if (dim) g.globalAlpha *= 0.5;
-  dot(g, x, y, r * 1.5, 'rgba(255,159,28,0.22)'); dot(g, x, y, r, '#FF9929');
-  g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
-  poly(g, [{ x: x + r * 0.75, y: y - r }, { x: x + r, y: y - r }, { x: x + r, y: y + r }, { x: x - r * 0.55, y: y + r }], '#F07321');
+  g.save(); if (dim) g.globalAlpha *= 0.5;
+  const h = g.createRadialGradient(x, y, r * 0.9, x, y, r * 1.9); h.addColorStop(0, 'rgba(255,176,30,0.55)'); h.addColorStop(0.45, 'rgba(255,186,50,0.2)'); h.addColorStop(1, 'rgba(255,196,70,0)');
+  dot(g, x, y, r * 1.9, h);
+  const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, '#FFE583'); f.addColorStop(0.6, '#FFC936'); f.addColorStop(1, '#FFB01C');
+  dot(g, x, y, r, f);
   g.restore();
 }
 
@@ -503,8 +503,9 @@ export class Garden extends Stage {
         const nudge = this.invite && th.i !== undefined && t ? L.a * 0.22 * Math.max(0, Math.sin((t % 2.6) * 7)) * (t % 2.6 < 0.9 ? 1 : 0) : 0;
         drawPiece(g, th.kind, at, L, air + nudge, t);
       } else {
-        const opts = { happy: this.smile || this.happy[th.i], sway: t ? Math.sin(t * 1.7 + th.i * 1.3) : 0, hop: this.hop(th.i, now) };
         const p = centre(level, th), dark = sun.lit && casters.some((k) => covers(p, origin(level, k), { x: sun.shadow.x * HEIGHT[k.kind], y: sun.shadow.y * HEIGHT[k.kind] }));
+        // Scored on its whole day, or with smile 'lit' on whether the sun is on it right now.
+        const opts = { happy: this.smile === 'lit' ? !dark : this.smile || this.happy[th.i], sway: t ? Math.sin(t * 1.7 + th.i * 1.3) : 0, hop: this.hop(th.i, now) };
         if (dark) this.shaded(at, () => drawPlant(this.sg, th.kind, { x: L.a * 1.6, y: L.a * 3.2 }, L.a, opts)); else drawPlant(g, th.kind, at, L.a, opts);
       }
     }
@@ -660,6 +661,7 @@ export class Patch extends Stage {
 
 /* ---------- The sun goes to bed ---------- */
 
+const sleeper = new Image(); sleeper.src = 'assets/fern-asleep.svg';
 export class Bedtime extends Stage {
   paint(t) {
     const { g, w, h } = this, r = clamp(w * 0.075, 44, 84), x = w / 2, hill = (u) => h - h * 0.2 - Math.sin(u / w * Math.PI) * h * 0.24;
@@ -667,7 +669,7 @@ export class Bedtime extends Stage {
     for (const [lift, colour] of [[0, '#4F8F55'], [h * 0.1, '#3F7A4B']]) {
       g.beginPath(); g.moveTo(0, h); for (let u = 0; u <= w + 20; u += 20) g.lineTo(u, hill(Math.min(u, w)) + lift); g.lineTo(w, h); g.closePath(); g.fillStyle = colour; g.fill();
     }
-    drawPlant(g, 'fern', { x, y: hill(x) + h * 0.16 }, r * 1.35, { sway: t ? Math.sin(t * 0.7) * 0.5 : 0, asleep: true });
+    if (sleeper.complete && sleeper.naturalWidth) { const s = r * 3.1, breath = t ? 1 + Math.sin(t * 1.1) * 0.012 : 1; g.drawImage(sleeper, x - s / 2, hill(x) + h * 0.16 + r * 0.45 - s * breath, s, s * breath); } else sleeper.onload = () => { this.dirty = true; };
     g.font = `900 ${r * 0.34}px Nunito, sans-serif`; g.fillStyle = '#fff'; g.textAlign = 'center';
     for (const k of [0, 1, 2]) { const q = t ? (t * 0.28 + k / 3) % 1 : 0.3 + k * 0.25; g.save(); g.globalAlpha = Math.sin(q * Math.PI) * 0.85; g.translate(x + r * (0.95 + q * 0.9), hill(x) - r * (1.5 + q * 1.5)); g.scale(0.7 + q * 0.7, 0.7 + q * 0.7); g.fillText('z', 0, 0); g.restore(); }
     const a = clamp(w * 0.036, 22, 42), row = w < 620 ? [['fern', 0.14], ['tulip', 0.3], ['daisy', 0.7], ['sunflower', 0.87]] : [['fern', 0.12], ['sunflower', 0.2], ['tulip', 0.29], ['lavender', 0.37], ['daisy', 0.63], ['rose', 0.71], ['morningGlory', 0.8], ['primrose', 0.88]];

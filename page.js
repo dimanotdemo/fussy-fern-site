@@ -1,4 +1,4 @@
-import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=23';
+import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=24';
 
 const $ = (s, root = document) => root.querySelector(s);
 const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
@@ -13,25 +13,27 @@ const GARDENS = [
   { level: level(5, 4, 0, [['fern', 1, 1, 0, 6], ['sunflower', 3, 1, 8, 10]]), pieces: [{ kind: 'trellis', c: 4, r: 3 }], answer: [[1, 2]],
     ask: 'Now two of them. Shade the fern, but leave the sunflower its 8 hours.', win: 'Both happy. One more, with two pieces.' },
   { level: level(5, 5, 0, [['lavender', 1, 1, 6, 7], ['sunflower', 3, 3, 8, 9], ['lavender', 3, 1, 6, 7]]), pieces: [{ kind: 'tree', c: 0, r: 4 }, { kind: 'lantern', c: 4, r: 4 }], answer: [[2, 2], [2, 3]],
-    ask: 'Three plants, two pieces. Tall pieces throw long shadows, small ones short.', win: 'You are good at this. The game has a new garden every day.' },
+    ask: 'Three plants, two pieces. Tall pieces throw long shadows, small ones short.', win: 'All three happy. The game has a new garden like this every day.' },
 ];
 
 function play() {
-  const hero = $('.hero'), box = $('#play'), say = $('#say'), range = $('#hour'), time = $('#clock'), next = $('#next'), run = $('#run'), show = $('#show');
+  const hero = $('.hero'), box = $('#play'), say = $('#say'), range = $('#hour'), time = $('#clock'), next = $('#next'), run = $('#run'), show = $('#show'), fern = $('.meet'); let shown = false;
   let n = 0, misses = 0, playing = null;
   const garden = new Garden($('canvas', box), GARDENS[0].level, { pieces: GARDENS[0].pieces.map((p) => ({ ...p })), hour: still.matches ? 10 : 7, compass: true });
   garden.fps = 60; garden.invite = true;
   const handles = document.createElement('div'); box.append(handles);
 
+  // Fern at the top of the page is happy while the garden is.
+  const mood = (happy) => { const src = `assets/fern-${happy ? 'happy' : 'fussy'}.svg`; if (!fern.src.endsWith(src)) fern.src = src; };
   const setHour = (h) => {
     garden.setHour(h); range.value = h; fill(range); time.textContent = clock(h); range.setAttribute('aria-valuetext', clock(h));
     const low = 1 - Math.min(1, Math.max(0, (sunAt(40, 0, h).elevation - 4) / 34));
-    hero.style.setProperty('--sky-a', mix('#FFDD7E', '#FFC46B', low)); hero.style.setProperty('--sky-b', mix('#FFF1CC', '#FFE3B0', low));
+    hero.style.setProperty('--sky-a', mix('#FFDD7E', '#FFC46B', low));
   };
   const stop = () => { playing = null; run.textContent = 'Play the day'; };
   const go = (from, to, seconds) => {
     if (still.matches) return setHour(to);
-    const me = playing = {}; run.textContent = 'Playing'; const t0 = performance.now();
+    const me = playing = {}; run.textContent = 'Pause'; const t0 = performance.now();
     const step = () => { if (playing !== me) return; const q = Math.min(1, (performance.now() - t0) / seconds / 1000); setHour(from + (to - from) * q); if (q < 1) requestAnimationFrame(step); else stop(); };
     requestAnimationFrame(step);
   };
@@ -50,7 +52,7 @@ function play() {
     [...handles.children].forEach((b, i) => {
       const p = garden.pieces[i], L = garden.L; if (!p || !L) return; const m = L.mid(p), tall = p.kind === 'tree' ? 2.2 : p.kind === 'trellis' ? 1.9 : 1.2;
       Object.assign(b.style, { left: `${m.x - L.a * 0.85}px`, top: `${m.y - L.a * tall}px`, width: `${L.a * 1.7}px`, height: `${L.a * (tall + 0.5)}px` });
-      b.setAttribute('aria-label', `${NAME[p.kind]}, row ${p.r + 1}, column ${p.c + 1}. Use the arrow keys to move it.`);
+      b.setAttribute('aria-label', `${NAME[p.kind]}, row ${p.r + 1}, column ${p.c + 1}. Use the arrow keys to move it, or press it to move one tile on.`);
     });
   };
   garden.onLayout = place;
@@ -59,11 +61,11 @@ function play() {
   const settle = () => {
     garden.score(); place();
     if (garden.happy.every(Boolean)) {
-      garden.won = performance.now() / 1000; say.textContent = GARDENS[n].win; show.hidden = true; box.classList.add('won');
+      garden.won = performance.now() / 1000; say.textContent = shown ? 'That is one way to do it. Play the day and watch the shadows.' : GARDENS[n].win; mood(true); show.hidden = true; box.classList.add('won');
       next.hidden = false; next.textContent = n < GARDENS.length - 1 ? 'Next garden' : 'Play again';
       return;
     }
-    misses++; garden.won = null; next.hidden = true; box.classList.remove('won');
+    misses++; garden.won = null; shown = false; mood(false); next.hidden = true; box.classList.remove('won');
     say.textContent = `${wish(report().find((r) => !r.ok))}${misses === 1 ? ' At noon, shadows fall to the north.' : ''}`;
     show.hidden = misses < 2;
   };
@@ -92,11 +94,16 @@ function play() {
         while (t.c >= 0 && t.r >= 0 && t.c < L.cols && t.r < L.rows && !garden.free(t, i)) t = { c: t.c + d[0], r: t.r + d[1] };
         if (t.c >= 0 && t.r >= 0 && t.c < L.cols && t.r < L.rows) drop(i, t);
       });
+      // Pressed by keyboard, VoiceOver or Switch Control: on to the next free tile.
+      b.addEventListener('click', (e) => {
+        if (e.detail) return; stop(); const p = garden.pieces[i], L = garden.level, all = L.cols * L.rows;
+        for (let k = 1; k < all; k++) { const at = (p.r * L.cols + p.c + k) % all, t = { c: at % L.cols, r: Math.floor(at / L.cols) }; if (garden.free(t, i)) return drop(i, t); }
+      });
       return b;
     })); place();
   };
   const open = (k) => {
-    n = k; misses = 0; garden.picked = null; box.classList.remove('picking'); garden.invite = true; const G = GARDENS[n]; garden.load(G.level, G.pieces.map((p) => ({ ...p }))); say.textContent = G.ask; next.hidden = show.hidden = true; box.classList.remove('won'); build();
+    n = k; misses = 0; shown = false; mood(false); garden.picked = null; box.classList.remove('picking'); garden.invite = true; const G = GARDENS[n]; garden.load(G.level, G.pieces.map((p) => ({ ...p }))); say.textContent = G.ask; next.hidden = show.hidden = true; box.classList.remove('won'); build();
   };
   garden.canvas.addEventListener('click', (e) => {
     if (swallow) { swallow = false; return; }
@@ -112,29 +119,30 @@ function play() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.classList.contains('picking')) { pick(null); speak(); } });
   build(); setHour(garden.hour); say.textContent = GARDENS[0].ask;
   range.addEventListener('input', () => { stop(); setHour(+range.value); });
-  run.addEventListener('click', () => (playing ? stop() : go(6.5, 17.5, 8)));
+  run.addEventListener('click', () => { if (playing) return stop(); const from = garden.hour > 17.2 ? 6.5 : garden.hour; go(from, 17.5, (17.5 - from) * 0.73); });
   next.addEventListener('click', (e) => { open((n + 1) % GARDENS.length); if (!e.detail) $('.grab', box)?.focus({ preventScroll: true }); });
   show.addEventListener('click', () => {
+    shown = true;
     GARDENS[n].answer.forEach(([c, r], i) => { garden.pieces[i] = { kind: garden.pieces[i].kind, c, r }; garden.drops.set(i, performance.now() / 1000); }); settle();
   });
-  // One slow morning when the page opens, so the first thing you see is a shadow moving.
-  if (!still.matches) document.fonts.ready.then(() => go(7, 12.5, 7));
+  // One slow morning once the garden is in view, so the first thing you see is a shadow moving.
+  if (!still.matches) { const seen = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; seen.disconnect(); if (!playing && garden.hour === 7) go(7, 12.5, 7); }, { threshold: 0.45 }); seen.observe(garden.canvas); }
 }
 
 /* ---------- The same tree in four seasons ---------- */
 
 function seasons() {
-  const kinds = { spring: [0, 'fern', 'lavender'], summer: [23.44, 'sunflower', 'sunflower'], autumn: [0, 'morningGlory', 'primrose'], winter: [-23.44, 'fern', 'sunflower'] };
+  const kinds = { spring: [0, 'fern', 'sunflower'], summer: [23.44, 'fern', 'sunflower'], autumn: [0, 'morningGlory', 'primrose'], winter: [-23.44, 'fern', 'sunflower'] };
   const range = $('#year-hour'), time = $('#year-clock');
   const all = [...document.querySelectorAll('.season canvas')].map((c) => {
     const [decl, a, b] = kinds[c.dataset.season];
-    return new Garden(c, level(4, 4, decl, [[a, 3, 2], [b, 0, 1]]), { pieces: [{ kind: 'tree', c: 1, r: 3 }], signs: false, smile: true, hour: 12, room: 4.6 });
+    return new Garden(c, level(4, 4, decl, [[a, 1, 2], [b, 2, 1]]), { pieces: [{ kind: 'tree', c: 1, r: 3 }], signs: false, smile: 'lit', hour: 12, room: 4.6 });
   });
   const set = (h) => { all.forEach((g) => g.setHour(h)); range.value = h; fill(range); time.textContent = clock(h); range.setAttribute('aria-valuetext', clock(h)); };
-  let held = still.matches, t0 = performance.now(); set(12);
+  let held = still.matches, t0 = 0; set(12);
   range.addEventListener('input', () => { held = true; set(+range.value); });
   if (held) return;
-  const step = () => { if (held) return; if (all.some((g) => g.visible)) { const q = (performance.now() - t0) / 14000 % 1; set(7.5 + 9 * (0.5 - 0.5 * Math.cos(q * Math.PI * 2))); } setTimeout(() => requestAnimationFrame(step), 30); };
+  const step = () => { if (held) return; if (all.some((g) => g.visible)) { const now = performance.now(); t0 ||= now; const q = (now - t0) / 14000; if (q >= 1) return set(12); set(7.5 + 9 * (0.5 - 0.5 * Math.cos(q * Math.PI * 2))); } setTimeout(() => requestAnimationFrame(step), 30); };
   step();
 }
 
@@ -152,7 +160,7 @@ async function today() {
   $('#today-facts').textContent = `${plants.length} plants, ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}, ${hours} sunny hours`;
   canvas.setAttribute('aria-label', `Today's garden: ${plants.map((p) => NAME[data.kinds[p[0]]]).join(', ')}, waiting for shade in the right places`);
   if (range.held) return;
-  const t0 = performance.now(), step = () => { if (garden.visible) { const q = (performance.now() - t0) / 18000 % 1; garden.setHour(8.6 + 6.8 * (0.5 - 0.5 * Math.cos(q * Math.PI * 2))); } setTimeout(() => requestAnimationFrame(step), 30); };
+  let t0 = 0; const step = () => { if (garden.visible) { const now = performance.now(); t0 ||= now; const q = (now - t0) / 18000; if (q >= 1) return garden.setHour(12); garden.setHour(8.6 + 6.8 * (0.5 - 0.5 * Math.cos(q * Math.PI * 2))); } setTimeout(() => requestAnimationFrame(step), 30); };
   step();
 }
 
