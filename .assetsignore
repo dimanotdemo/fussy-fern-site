@@ -7,3 +7,4 @@ wrangler.jsonc
 .impeccable/
 .DS_Store
 _*.html
+.claude/
