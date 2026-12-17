@@ -1,0 +1,160 @@
+import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=9';
+
+const $ = (s, root = document) => root.querySelector(s);
+const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
+const mix = (a, b, t) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)).join(' ')})`;
+const fill = (range) => range.style.setProperty('--at', `${(range.value - range.min) / (range.max - range.min) * 100}%`);
+
+/* ---------- The garden you can play: the first gardens of Spring ---------- */
+
+const GARDENS = [
+  { level: level(4, 4, 0, [['fern', 1, 1, 0, 6]]), pieces: [{ kind: 'tree', c: 3, r: 0 }], answer: [[1, 2]],
+    ask: 'This fern is getting too much sun. Drag the tree to where it gives the fern some shade.', win: 'Happy fern! That is the whole idea.' },
+  { level: level(5, 4, 0, [['fern', 1, 1, 0, 6], ['sunflower', 3, 1, 8, 10]]), pieces: [{ kind: 'trellis', c: 4, r: 3 }], answer: [[1, 2]],
+    ask: 'Now two of them. Shade the fern, but leave the sunflower its 8 hours.', win: 'Both happy. One more, with two pieces.' },
+  { level: level(5, 5, 0, [['lavender', 1, 1, 6, 7], ['sunflower', 3, 3, 8, 9], ['lavender', 3, 1, 6, 7]]), pieces: [{ kind: 'tree', c: 0, r: 4 }, { kind: 'lantern', c: 4, r: 0 }], answer: [[2, 2], [2, 3]],
+    ask: 'Three plants, two pieces. Tall pieces throw long shadows, small ones short.', win: 'You are good at this. The game has a new garden every day.' },
+];
+
+function play() {
+  const hero = $('.hero'), box = $('#play'), say = $('#say'), range = $('#hour'), time = $('#clock'), next = $('#next'), run = $('#run'), show = $('#show');
+  let n = 0, misses = 0, playing = null;
+  const garden = new Garden($('canvas', box), GARDENS[0].level, { pieces: GARDENS[0].pieces.map((p) => ({ ...p })), hour: still.matches ? 10 : 7, compass: true });
+  garden.fps = 60; garden.invite = true;
+  const handles = document.createElement('div'); box.append(handles);
+
+  const setHour = (h) => {
+    garden.setHour(h); range.value = h; fill(range); time.textContent = clock(h); range.setAttribute('aria-valuetext', clock(h));
+    const low = 1 - Math.min(1, Math.max(0, (sunAt(40, 0, h).elevation - 4) / 34));
+    hero.style.setProperty('--sky-a', mix('#7CCBF2', '#A7B9E6', low)); hero.style.setProperty('--sky-b', mix('#C4E9F4', '#FFD3A6', low));
+  };
+  const stop = () => { playing = null; run.textContent = 'Play the day'; };
+  const go = (from, to, seconds) => {
+    if (still.matches) return setHour(to);
+    const me = playing = {}; run.textContent = 'Playing'; const t0 = performance.now();
+    const step = () => { if (playing !== me) return; const q = Math.min(1, (performance.now() - t0) / seconds / 1000); setHour(from + (to - from) * q); if (q < 1) requestAnimationFrame(step); else stop(); };
+    requestAnimationFrame(step);
+  };
+
+  const place = () => {
+    [...handles.children].forEach((b, i) => {
+      const p = garden.pieces[i], L = garden.L; if (!p || !L) return; const m = L.mid(p), tall = p.kind === 'tree' ? 2.2 : p.kind === 'trellis' ? 1.9 : 1.2;
+      Object.assign(b.style, { left: `${m.x - L.a * 0.85}px`, top: `${m.y - L.a * tall}px`, width: `${L.a * 1.7}px`, height: `${L.a * (tall + 0.5)}px` });
+      b.setAttribute('aria-label', `${NAME[p.kind]}, row ${p.r + 1}, column ${p.c + 1}. Use the arrow keys to move it.`);
+    });
+  };
+  garden.onLayout = place;
+
+  const report = () => garden.level.plants.map((p, i) => ({ p, h: sunnyHours(p, garden.lit[i]), ok: garden.happy[i] }));
+  const settle = () => {
+    garden.score(); place();
+    if (garden.happy.every(Boolean)) {
+      garden.won = performance.now() / 1000; say.textContent = GARDENS[n].win; show.hidden = true; box.classList.add('won');
+      next.hidden = false; next.textContent = n < GARDENS.length - 1 ? 'Next garden' : 'Play again';
+      return;
+    }
+    misses++; garden.won = null; next.hidden = true; box.classList.remove('won');
+    const sad = report().find((r) => !r.ok), want = sad.h > sad.p.hi ? `${sad.p.hi}\u00a0at\u00a0most` : `at\u00a0least\u00a0${sad.p.lo}`;
+    say.textContent = `The ${NAME[sad.p.kind]} gets ${sad.h} hours of sun and wants ${want}.${misses === 1 ? ' At noon the sun stands in the south, so shadows fall north.' : ''}`;
+    show.hidden = misses < 2;
+  };
+  const drop = (i, t) => {
+    const from = garden.pieces[i], ok = t && garden.free(t, i); garden.drag = null;
+    if (ok && (t.c !== from.c || t.r !== from.r)) { garden.pieces[i] = { kind: from.kind, ...t }; garden.drops.set(i, performance.now() / 1000); garden.invite = false; settle(); } else { garden.score(); place(); }
+  };
+
+  const build = () => {
+    handles.replaceChildren(...garden.pieces.map((_, i) => {
+      const b = document.createElement('button'); b.className = 'grab'; b.type = 'button';
+      b.addEventListener('pointerdown', (e) => {
+        if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); stop();
+        const r = garden.canvas.getBoundingClientRect(), m = garden.L.mid(garden.pieces[i]), off = { x: e.clientX - r.left - m.x, y: e.clientY - r.top - m.y }, start = { x: e.clientX, y: e.clientY }; let moved = false;
+        const move = (ev) => {
+          if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return; moved = true; garden.invite = false; b.classList.add('held');
+          const R = garden.canvas.getBoundingClientRect(), x = ev.clientX - R.left - off.x, y = ev.clientY - R.top - off.y, t = garden.L.tile(x, y), over = garden.free(t, i) ? t : null, was = garden.drag?.over;
+          garden.drag = { i, x, y, over }; garden.won = null; if (over?.c !== was?.c || over?.r !== was?.r || !was !== !over) garden.score(); garden.dirty = true;
+        };
+        const end = (ev) => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', end); b.removeEventListener('pointercancel', end); b.classList.remove('held'); if (moved) drop(i, ev.type === 'pointerup' ? garden.drag?.over : null); };
+        b.addEventListener('pointermove', move); b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+      });
+      b.addEventListener('keydown', (e) => {
+        const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!d) return; e.preventDefault(); stop();
+        const p = garden.pieces[i], L = garden.level; let t = { c: p.c + d[0], r: p.r + d[1] };
+        while (t.c >= 0 && t.r >= 0 && t.c < L.cols && t.r < L.rows && !garden.free(t, i)) t = { c: t.c + d[0], r: t.r + d[1] };
+        if (t.c >= 0 && t.r >= 0 && t.c < L.cols && t.r < L.rows) drop(i, t);
+      });
+      return b;
+    })); place();
+  };
+  const open = (k) => {
+    n = k; misses = 0; garden.invite = true; const G = GARDENS[n]; garden.load(G.level, G.pieces.map((p) => ({ ...p }))); say.textContent = G.ask; next.hidden = show.hidden = true; box.classList.remove('won'); build();
+  };
+  build(); setHour(garden.hour); say.textContent = GARDENS[0].ask;
+  range.addEventListener('input', () => { stop(); setHour(+range.value); });
+  run.addEventListener('click', () => (playing ? stop() : go(6.5, 17.5, 8)));
+  next.addEventListener('click', (e) => { open((n + 1) % GARDENS.length); if (!e.detail) $('.grab', box)?.focus({ preventScroll: true }); });
+  show.addEventListener('click', () => {
+    GARDENS[n].answer.forEach(([c, r], i) => { garden.pieces[i] = { kind: garden.pieces[i].kind, c, r }; garden.drops.set(i, performance.now() / 1000); }); settle();
+  });
+  // One slow morning when the page opens, so the first thing you see is a shadow moving.
+  if (!still.matches) document.fonts.ready.then(() => go(7, 12.5, 7));
+}
+
+/* ---------- The same tree in four seasons ---------- */
+
+function seasons() {
+  const kinds = { spring: [0, 'fern', 'lavender'], summer: [23.44, 'sunflower', 'sunflower'], autumn: [0, 'morningGlory', 'primrose'], winter: [-23.44, 'fern', 'sunflower'] };
+  const range = $('#year-hour'), time = $('#year-clock');
+  const all = [...document.querySelectorAll('.season canvas')].map((c) => {
+    const [decl, a, b] = kinds[c.dataset.season];
+    return new Garden(c, level(4, 4, decl, [[a, 3, 2], [b, 0, 1]]), { pieces: [{ kind: 'tree', c: 1, r: 3 }], signs: false, smile: true, hour: 12, room: 4.6 });
+  });
+  const set = (h) => { all.forEach((g) => g.setHour(h)); range.value = h; fill(range); time.textContent = clock(h); range.setAttribute('aria-valuetext', clock(h)); };
+  let held = still.matches, t0 = performance.now(); set(12);
+  range.addEventListener('input', () => { held = true; set(+range.value); });
+  if (held) return;
+  const step = () => { if (held) return; if (all.some((g) => g.visible)) { const q = (performance.now() - t0) / 14000 % 1; set(7.5 + 9 * (0.5 - 0.5 * Math.cos(q * Math.PI * 2))); } setTimeout(() => requestAnimationFrame(step), 30); };
+  step();
+}
+
+/* ---------- Today's garden, the real one ---------- */
+
+async function today() {
+  const now = new Date(), canvas = $('#today canvas'), range = { held: still.matches };
+  const data = await (await fetch('assets/dailies.json?v=1')).json();
+  const [y, m, d] = data.start.split('-').map(Number), i = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 864e5);
+  const day = data.days[i]; if (!day) return;
+  const [cols, rows, decl, plants, scenery, pieces] = day, name = (a) => [data.kinds[a[0]], ...a.slice(1)];
+  const garden = new Garden(canvas, level(cols, rows, decl, plants.map(name), scenery.map(name)), { hour: 12 });
+  const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), hours = [...Array(12)].filter((_, k) => sunAt(40, decl, 6.5 + k).lit).length;
+  $('#today-date').textContent = `This is the one for ${date.replace(/ (\d+)$/, '\u00a0$1')}.`;
+  $('#today-facts').textContent = `${plants.length} plants, ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}, ${hours} sunny hours`;
+  canvas.setAttribute('aria-label', `Today's garden: ${plants.map((p) => NAME[data.kinds[p[0]]]).join(', ')}, waiting for shade in the right places`);
+  if (range.held) return;
+  const t0 = performance.now(), step = () => { if (garden.visible) { const q = (performance.now() - t0) / 18000 % 1; garden.setHour(8.6 + 6.8 * (0.5 - 0.5 * Math.cos(q * Math.PI * 2))); } setTimeout(() => requestAnimationFrame(step), 30); };
+  step();
+}
+
+/* ---------- My Garden ---------- */
+
+function patch() {
+  const rows = [
+    ['cactus:Cactus', 'blossom:Blossom tree', 'pumpkin:Pumpkin', 'poppies:Wild poppies', 'snowdrop:Snowdrops'],
+    ['goldenSunflower:Golden sunflower', 'fern:Fern', 'bonsai:Little tree', 'lavender:Lavender', 'rose:Rose'],
+    ['snowman:Snowman', 'morningGlory:Morning glory', 'pond:Pond', 'tulip:Tulips', 'sunDaisy:Sun daisy'],
+    ['sunflower:Sunflower', 'daisy:Daisies', 'lantern:Stone lantern', 'primrose:Evening primrose', 'mushroom:Mushrooms'],
+    ['tulip:Tulips', 'rose:Rose', 'fern:Fern', 'daisy:Daisies', 'lavender:Lavender'],
+  ];
+  const items = rows.flatMap((row, r) => row.map((s, c) => { const [kind, name] = s.split(':'); return { kind, name, c, r }; })), canvas = $('#patch canvas');
+  // Planted from the middle of the island outwards.
+  items.sort((a, b) => Math.hypot(a.c - 2, a.r - 2) - Math.hypot(b.c - 2, b.r - 2) || a.c - b.c);
+  const p = new Patch(canvas, items, { pots: ['terracotta', 'terracotta', 'blue', 'terracotta', 'cream', 'terracotta', 'terracotta', 'gold'] }); p.fps = 40;
+  let last = null;
+  const at = (e) => { const r = canvas.getBoundingClientRect(); return p.L && p.hit(e.clientX - r.left, e.clientY - r.top); };
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const it = at(e); canvas.style.cursor = it ? 'pointer' : ''; if (it !== last) { last = it; p.poke(it); } });
+  canvas.addEventListener('pointerleave', () => { if (last) { last = null; p.named = null; } });
+  canvas.addEventListener('click', (e) => p.poke(at(e)));
+}
+
+play(); seasons(); patch(); new Bedtime($('#bed canvas'));
+today().catch(() => { $('#today').classList.add('plain'); });
