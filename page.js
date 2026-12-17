@@ -1,4 +1,4 @@
-import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=18';
+import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=19';
 
 const $ = (s, root = document) => root.querySelector(s);
 const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
