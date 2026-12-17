@@ -1,4 +1,4 @@
-// Sundial Garden, drawn for the web. The sun, the shadows, the scoring and the art are ported
+// Fussy Fern, drawn for the web. The sun, the shadows, the scoring and the art are ported
 // from the app (GardenEngine/Sun.swift, Shadows.swift, BoardView.swift, GardenArt.swift), so a
 // garden on this page behaves exactly like the same garden in the game.
 
@@ -144,26 +144,13 @@ function drawIsland(g, L) {
   }
 }
 
-export function drawSun(g, x, y, r, { spin = 0, blink = false, dim = false, asleep = false } = {}) {
+/** The sun: a plain disc, lit on one side and shaded on the other like everything else, in a soft ring of light. */
+export function drawSun(g, x, y, r, { dim = false } = {}) {
   g.save();
   if (dim) g.globalAlpha *= 0.5;
-  g.beginPath();
-  for (let k = 0; k < 10; k++) {
-    const a = k / 10 * TAU + spin;
-    g.moveTo(x + r * 1.05 * Math.cos(a - 0.22), y + r * 1.05 * Math.sin(a - 0.22));
-    g.lineTo(x + r * 1.6 * Math.cos(a), y + r * 1.6 * Math.sin(a));
-    g.lineTo(x + r * 1.05 * Math.cos(a + 0.22), y + r * 1.05 * Math.sin(a + 0.22));
-  }
-  g.fillStyle = C.sunDeep; g.fill();
-  const f = g.createRadialGradient(x - r * 0.3, y - r * 0.35, 0, x - r * 0.3, y - r * 0.35, r * 1.5);
-  f.addColorStop(0, '#FFE673'); f.addColorStop(0.5, C.sun); f.addColorStop(1, C.sunDeep);
-  dot(g, x, y, r, f);
-  for (const k of [-1, 1]) {
-    if (asleep) rope(g, r * 0.09, C.face, () => g.arc(x + k * r * 0.34, y - r * 0.1, r * 0.15, 0.35, Math.PI - 0.35));
-    else oval(g, x + k * r * 0.32, y - r * 0.15, r * 0.12, r * (blink ? 0.05 : 0.145), C.face);
-    oval(g, x + k * r * 0.55, y + r * 0.2, r * 0.13, r * 0.08, 'rgba(255,128,102,0.6)');
-  }
-  rope(g, Math.max(1.2, r * 0.1), C.face, () => g.arc(x, y + r * 0.08, r * (asleep ? 0.2 : 0.3), 0.44, Math.PI - 0.44));
+  dot(g, x, y, r * 1.5, 'rgba(255,159,28,0.22)'); dot(g, x, y, r, '#FF9929');
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
+  poly(g, [{ x: x + r * 0.75, y: y - r }, { x: x + r, y: y - r }, { x: x + r, y: y + r }, { x: x - r * 0.55, y: y + r }], '#F07321');
   g.restore();
 }
 
@@ -231,14 +218,19 @@ function drawPot(g, p, a, happy, style = 'terracotta', asleep = false) {
   g.beginPath(); g.moveTo(p.x - w / 2, top); g.lineTo(p.x + w / 2, top); g.lineTo(p.x + w * 0.36, top + h);
   g.quadraticCurveTo(p.x, top + h * 1.12, p.x - w * 0.36, top + h); g.closePath(); g.fillStyle = f; g.fill();
   pill(g, p.x - w * 0.56, top - h * 0.18, w * 1.12, h * 0.28, h * 0.12, rim);
-  const y = top + h * 0.45, eye = Math.max(1, a * 0.06), line = Math.max(1, eye * 0.8), rad = Math.PI / 180;
-  for (const k of [-1, 1]) {
-    if (asleep) rope(g, line, ink, () => g.arc(p.x + k * w * 0.18, y - eye * 0.6, eye * 1.3, 20 * rad, 160 * rad));
-    else if (happy) rope(g, line, ink, () => g.arc(p.x + k * w * 0.18, y, eye * 1.3, 200 * rad, 340 * rad));
-    else dot(g, p.x + k * w * 0.18, y, eye, ink);
+  const y = top + h * 0.45, line = Math.max(1, a * 0.05), rad = Math.PI / 180;
+  if (asleep || happy) {
+    for (const k of [-1, 1]) rope(g, line, ink, () => (asleep ? g.arc(p.x + k * w * 0.2, y - a * 0.04, a * 0.08, 20 * rad, 160 * rad) : g.arc(p.x + k * w * 0.2, y + a * 0.02, a * 0.08, 200 * rad, 340 * rad)));
+    if (asleep) rope(g, line, ink, () => g.arc(p.x, y + h * 0.16, w * 0.06, 20 * rad, 160 * rad));
+    else { g.beginPath(); g.arc(p.x, y + h * 0.14, w * 0.12, 0, Math.PI); g.closePath(); g.fillStyle = ink; g.fill(); }
+    return;
   }
-  rope(g, line, ink, () => (happy ? g.arc(p.x, y + h * 0.1, w * (asleep ? 0.07 : 0.12), 20 * rad, 160 * rad) : g.arc(p.x, y + h * 0.32, w * 0.1, 210 * rad, 330 * rad)));
-  if (happy) for (const k of [-1, 1]) oval(g, p.x + k * w * 0.32, y + h * 0.145, a * 0.07, a * 0.04, 'rgba(255,115,115,0.55)');
+  // Not convinced: a look to one side, one brow down and one up.
+  const eye = a * 0.1;
+  for (const k of [-1, 1]) { const x = p.x + k * w * 0.2; oval(g, x, y, eye, eye * 0.9, '#FFF5EB'); oval(g, x + eye * 0.4, y + eye * 0.1, eye * 0.5, eye * 0.55, ink); }
+  rope(g, line, ink, () => { g.moveTo(p.x - w * 0.34, y - a * 0.12); g.lineTo(p.x - w * 0.07, y - a * 0.06); });
+  rope(g, line, ink, () => { g.moveTo(p.x + w * 0.08, y - a * 0.12); g.quadraticCurveTo(p.x + w * 0.21, y - a * 0.21, p.x + w * 0.34, y - a * 0.12); });
+  rope(g, line, ink, () => { g.moveTo(p.x - w * 0.11, y + h * 0.36); g.quadraticCurveTo(p.x, y + h * 0.22, p.x + w * 0.12, y + h * 0.33); });
 }
 
 function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 'terracotta', asleep = false } = {}) {
@@ -266,8 +258,13 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
       for (let k = 0; k < 5; k++) {
         const ang = -Math.PI / 2 + (k - 2) * (happy ? 0.45 : 0.62), len = a * (happy ? 0.95 : 0.8);
         const x = p.x + len * Math.cos(ang) + br, y = top + len * Math.sin(ang) + droop * 1.5;
-        const frond = () => { g.moveTo(p.x, top); g.quadraticCurveTo((p.x + x) / 2, Math.min(top, y) - a * 0.1, x, y); };
-        fade(0.75); rope(g, Math.max(2.2, a * 0.16), C.leaf, frond); g.globalAlpha = keep; rope(g, Math.max(1, a * 0.05), C.leafLight, frond);
+        const mx = (p.x + x) / 2, my = Math.min(top, y) - a * 0.1, green = k % 2 ? C.leafLight : C.leaf;
+        for (let n = 1; n <= 6; n++) {
+          const t = n / 6.4, u = 1 - t, qx = u * u * p.x + 2 * u * t * mx + t * t * x, qy = u * u * top + 2 * u * t * my + t * t * y;
+          const way = Math.atan2(2 * u * (my - top) + 2 * t * (y - my), 2 * u * (mx - p.x) + 2 * t * (x - mx)), long = a * 0.24 * (1.15 - t * 0.7);
+          for (const side of [-1.05, 1.05]) { g.beginPath(); g.ellipse(qx + Math.cos(way + side) * long / 2, qy + Math.sin(way + side) * long / 2, long / 2, long * 0.22, way + side, 0, TAU); g.fillStyle = green; g.fill(); }
+        }
+        rope(g, Math.max(1, a * 0.045), C.leafDark, () => { g.moveTo(p.x, top); g.quadraticCurveTo(mx, my, x, y); });
       } break;
     case 'morningGlory': {
       const tx = p.x + br, ty = top - a * 1.25;
@@ -512,7 +509,7 @@ export class Garden extends Stage {
       }
     }
     if (this.signs) this.paintSigns();
-    if (this.showSun) { const s = L.sun(sun), bob = t ? Math.sin(t * 1.5) * L.sunR * 0.08 : 0; this.sunSpot = s; drawSun(g, s.x, s.y + bob, L.sunR, { spin: t * 0.25, blink: t % 4.3 < 0.14 && t > 0, dim: !sun.lit }); }
+    if (this.showSun) { const s = L.sun(sun), bob = t ? Math.sin(t * 1.5) * L.sunR * 0.08 : 0; this.sunSpot = s; drawSun(g, s.x, s.y + bob, L.sunR, { dim: !sun.lit }); }
     if (this.drag) {
       g.save(); g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = 16 * this.dpr; g.shadowOffsetY = 12 * this.dpr;
       const f = this.drag; drawPiece(g, this.pieces[f.i].kind, { x: f.x, y: f.y }, L); g.restore();
@@ -536,20 +533,16 @@ export class Garden extends Stage {
   paintSigns() {
     const { g, L, level } = this, a = L.a, day = HOURS.map((_, i) => i).filter((i) => this.daylight & (1 << i));
     const body = (p) => { const m = L.mid(p), top = a * PLANT_TOP[p.kind]; return { x: m.x - a * 0.55, y: m.y - top, w: a * 1.1, h: top }; };
-    const bodies = level.plants.map(body), placed = [], hit = (p, q) => p.x + 1 < q.x + q.w && q.x + 1 < p.x + p.w && p.y + 1 < q.y + q.h && q.y + 1 < p.y + p.h;
     const size = Math.max(12, a * 0.44); g.font = `900 ${size}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    const d = Math.max(2.3, a * 0.08), step = d * 2.55;
+    const texts = level.plants.map((p) => (p.kind === 'morningGlory' ? 'AM ' : p.kind === 'primrose' ? 'PM ' : '') + (p.lo === p.hi ? p.lo : `${p.lo}–${p.hi}`));
+    const sizes = texts.map((t) => ({ w: Math.max(g.measureText(t).width, day.length * step) + 16, h: size * 1.12 + d * 2 + 9 }));
+    const key = `${L.w}x${L.h}:${sizes.map((z) => Math.round(z.w)).join()}`;
+    if (this._signsFor !== level || this._signsKey !== key) { this._signsFor = level; this._signsKey = key; this._signs = placeSigns(level.plants, level.plants.map(body), sizes, a, L.w, L.h); }
     for (const i of level.plants.map((_, i) => i).sort((x, y) => level.plants[x].c + level.plants[x].r - level.plants[y].c - level.plants[y].r)) {
-      const plant = level.plants[i], m = L.mid(plant), ok = this.happy[i], part = plant.kind === 'morningGlory' ? 'AM ' : plant.kind === 'primrose' ? 'PM ' : '';
-      const text = part + (plant.lo === plant.hi ? plant.lo : `${plant.lo}–${plant.hi}`), d = Math.max(2.3, a * 0.08), step = d * 2.55;
-      const w = Math.max(g.measureText(text).width, day.length * step) + 16, h = size * 1.12 + d * 2 + 9, home = { x: m.x - w / 2, y: m.y - a * PLANT_TOP[plant.kind] - h - 4, w, h };
-      const block = [...bodies.filter((_, k) => k !== i), ...placed]; let b = home;
-      find: for (const dy of [0, -0.9, -1.8]) for (const dx of [0, -0.9, 0.9, -1.7, 1.7, -2.5, 2.5]) {
-        const n = { ...home, x: home.x + dx * a, y: home.y + dy * a };
-        if (n.x >= 2 && n.x + w <= L.w - 2 && n.y >= 2 && !block.some((q) => hit(q, n))) { b = n; break find; }
-      }
-      b.y = Math.max(2, b.y); placed.push(b);
+      const plant = level.plants[i], ok = this.happy[i], text = texts[i], b = this._signs[i], { w, h } = b;
       const fill = ok ? C.good : C.card;
-      if (b !== home) rope(g, 2.5, fill, () => { g.moveTo(b.x + w / 2, b.y + h - 2); g.lineTo(m.x, home.y + h + 4); });
+      if (needsStalk(b, a)) rope(g, 2.5, fill, () => { const [p, q] = stalk(b); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); });
       g.save(); g.shadowColor = 'rgba(40,40,90,0.22)'; g.shadowBlur = 6 * this.dpr; g.shadowOffsetY = 2 * this.dpr; pill(g, b.x, b.y, w, h, 13, fill); g.restore();
       g.fillStyle = ok ? '#fff' : C.ink; g.fillText(text, b.x + w / 2, b.y + size * 0.98);
       day.forEach((hr, k) => {
@@ -568,6 +561,68 @@ export class Garden extends Stage {
       g.save(); g.globalAlpha = clamp(3.2 - t, 0, 1); g.translate(x, y); g.rotate(late * (3 + u * 5) + i); g.fillStyle = colours[i % 6]; g.fillRect(-5, -3 * Math.cos(late * 7 + i), 10, 6 * Math.cos(late * 7 + i)); g.restore();
     }
   }
+}
+
+/* ---------- Signs: each one by its own plant (the same rules as BubblePlacement.swift in the app) ---------- */
+
+const gapOf = (r, s) => Math.hypot(Math.max(0, r.x - s.x - s.w, s.x - r.x - r.w), Math.max(0, r.y - s.y - s.h, s.y - r.y - r.h));
+const into = (p, r, ix, iy) => ({ x: clamp(p.x, r.x + ix, r.x + r.w - ix), y: clamp(p.y, r.y + iy, r.y + r.h - iy) });
+const mid = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+const needsStalk = (s, a) => gapOf(s, s.body) > Math.max(6, a * 0.2);
+const stalk = (s) => { const end = into(mid(s), s.body, s.body.w * 0.3, 2); return [into(end, s, Math.min(12, s.w / 3), 3), end]; };
+const crosses = (s, r) => { const [p, q] = stalk(s); for (let k = 1; k < 12; k++) { const x = p.x + (q.x - p.x) * k / 12, y = p.y + (q.y - p.y) * k / 12; if (x > r.x + 1 && x < r.x + r.w - 1 && y > r.y + 1 && y < r.y + r.h - 1) return true; } return false; };
+const shared = (r, s, a) => { const w = Math.min(r.x + r.w, s.x + s.w) - Math.max(r.x, s.x) - 2, h = Math.min(r.y + r.h, s.y + s.h) - Math.max(r.y, s.y) - 2; return w > 0 && h > 0 ? 0.05 + w * h / (a * a) : 0; };
+const unclear = (s, body, a) => {
+  const c = mid(s), own = mid(s.body), other = mid(body);
+  if (Math.abs(c.x - own.x) <= a * 0.25 && c.y <= own.y) return false;
+  if (Math.hypot(c.x - other.x, c.y - other.y) < Math.hypot(c.x - own.x, c.y - own.y)) return true;
+  return Math.min(s.x + s.w, body.x + body.w) - Math.max(s.x, body.x) > a * 0.35 && c.y > other.y && s.y - body.y - body.h < a * 0.7;
+};
+
+export function placeSigns(plants, bodies, sizes, a, W, H) {
+  const start = bodies.map((b, i) => ({ ...sizes[i], x: b.x + b.w / 2 - sizes[i].w / 2, y: Math.max(2, b.y - sizes[i].h - 4), body: b }));
+  const far = (s, i) => Math.abs(s.x - start[i].x) / a * 0.5 + Math.abs(s.y - start[i].y) / a * 0.4 + Math.max(0, gapOf(s, s.body) / a - 0.2) * 2 + (mid(s).y > s.body.y + s.body.h ? 0.8 : 0);
+  const cost = (s, i, all) => {
+    let c = far(s, i) + shared(s, s.body, a) * 20; const line = needsStalk(s, a), own = gapOf(s, s.body);
+    all.forEach((o, j) => {
+      if (j === i) return;
+      c += shared(s, o, a) * 60 + shared(s, o.body, a) * 30;
+      if (line && (crosses(s, o.body) || crosses(s, o))) c += 25;
+      if (needsStalk(o, a) && crosses(o, s)) c += 25;
+      if (line && gapOf(s, o.body) <= own) c += 6;
+      if (unclear(s, o.body, a)) c += 2.5;
+    });
+    return c;
+  };
+  const settle = (order) => {
+    const out = start.slice();
+    for (let round = 0, moved = true; round < 5 && moved; round++) {
+      moved = false;
+      for (const i of order) {
+        let best = out[i], low = cost(best, i, out); if (!low) continue;
+        const b = bodies[i], lowest = (b.y + b.h + 4 - start[i].y) / a, ups = [0];
+        for (let k = 1; k <= 10; k++) ups.push(-0.2 * k);
+        for (let v = 0.2; v < lowest; v += 0.2) ups.push(v);
+        ups.push(lowest);
+        for (const dy of ups) for (let dx = -2.6; dx <= 2.61; dx += 0.13) {
+          const s = { ...start[i], x: start[i].x + dx * a, y: start[i].y + dy * a };
+          if (s.x < 2 || s.x + s.w > W - 2 || s.y < 2 || s.y + s.h > H - 2 || far(s, i) >= low) continue;
+          const c = cost(s, i, out); if (c < low - 0.001) { best = s; low = c; }
+        }
+        if (best !== out[i]) { out[i] = best; moved = true; }
+      }
+    }
+    return out;
+  };
+  const back = plants.map((_, i) => i).sort((x, y) => plants[x].c + plants[x].r - plants[y].c - plants[y].r || x - y);
+  const left = plants.map((_, i) => i).sort((x, y) => bodies[x].x - bodies[y].x || x - y);
+  let best = start, total = Infinity;
+  for (const order of [back, [...back].reverse(), left, [...left].reverse(), ...back.map((_, k) => [...back.slice(k), ...back.slice(0, k)])]) {
+    const tried = settle(order), sum = tried.reduce((n, s, i) => n + cost(s, i, tried), 0);
+    if (sum < total - 0.001) { best = tried; total = sum; }
+    if (total < 0.8) break;
+  }
+  return best;
 }
 
 /* ---------- My Garden: a crowded island that plants itself ---------- */
@@ -593,7 +648,7 @@ export class Patch extends Stage {
       drawItem(g, it.kind, at, L, L.a, { time: t, sway: t ? Math.sin(t * 1.6 + n * 1.1) : 0, hop: p >= 0 && p < 1 && !still.matches ? Math.sin(p * Math.PI) * L.a * 0.55 : 0, pot: this.pots[n % this.pots.length] });
       g.restore();
     }
-    drawSun(g, this.w - L.a * 1.5, L.a * 1.5, L.sunR, { spin: t * 0.25, blink: t % 4.3 < 0.14 && t > 0 });
+    drawSun(g, this.w - L.a * 1.5, L.a * 1.5, L.sunR);
     if (this.named) {
       const m = L.mid(this.named), size = Math.max(14, L.a * 0.42); g.font = `900 ${size}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const w = g.measureText(this.named.name).width + 26, x = clamp(m.x, w / 2 + 2, this.w - w / 2 - 2), y = Math.max(size, m.y - L.a * 2.9);
@@ -608,15 +663,13 @@ export class Patch extends Stage {
 export class Bedtime extends Stage {
   paint(t) {
     const { g, w, h } = this, r = clamp(w * 0.075, 44, 84), x = w / 2, hill = (u) => h - h * 0.2 - Math.sin(u / w * Math.PI) * h * 0.24;
-    const far = Math.min(r * 4.4, h * 0.5), glow = g.createRadialGradient(x, h * 0.5, 0, x, h * 0.5, far); glow.addColorStop(0, 'rgba(255,190,110,0.5)'); glow.addColorStop(1, 'rgba(255,170,110,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, w, h);
     for (let k = 0; k < 46; k++) { const u = Math.abs(Math.sin(k * 78.233) * 43758.5) % 1, v = Math.abs(Math.sin(k * 12.99) * 24634.6) % 1; if (Math.abs(u - 0.5) * w < r * 2.6) continue; g.globalAlpha = 0.45 + 0.4 * Math.sin((t || 1) * (0.6 + v) + k); dot(g, u * w, v * h * 0.5, 0.9 + (k % 3) * 0.5, k % 5 ? '#fff' : '#FFE9A8'); } g.globalAlpha = 1;
-    drawSun(g, x, hill(x) - r * 0.56 + (t ? Math.sin(t * 0.9) * 3 : 0), r, { spin: t * 0.05, asleep: true });
-    g.font = `900 ${r * 0.34}px Nunito, sans-serif`; g.fillStyle = '#fff'; g.textAlign = 'center';
-    for (const k of [0, 1, 2]) { const q = t ? (t * 0.28 + k / 3) % 1 : 0.3 + k * 0.25; g.save(); g.globalAlpha = Math.sin(q * Math.PI) * 0.85; g.translate(x + r * (0.95 + q * 0.9), hill(x) - r * (0.9 + q * 1.5)); g.scale(0.7 + q * 0.7, 0.7 + q * 0.7); g.fillText('z', 0, 0); g.restore(); }
     for (const [lift, colour] of [[0, '#4F8F55'], [h * 0.1, '#3F7A4B']]) {
       g.beginPath(); g.moveTo(0, h); for (let u = 0; u <= w + 20; u += 20) g.lineTo(u, hill(Math.min(u, w)) + lift); g.lineTo(w, h); g.closePath(); g.fillStyle = colour; g.fill();
     }
+    drawPlant(g, 'fern', { x, y: hill(x) + h * 0.16 }, r * 1.35, { sway: t ? Math.sin(t * 0.7) * 0.5 : 0, asleep: true });
+    g.font = `900 ${r * 0.34}px Nunito, sans-serif`; g.fillStyle = '#fff'; g.textAlign = 'center';
+    for (const k of [0, 1, 2]) { const q = t ? (t * 0.28 + k / 3) % 1 : 0.3 + k * 0.25; g.save(); g.globalAlpha = Math.sin(q * Math.PI) * 0.85; g.translate(x + r * (0.95 + q * 0.9), hill(x) - r * (1.5 + q * 1.5)); g.scale(0.7 + q * 0.7, 0.7 + q * 0.7); g.fillText('z', 0, 0); g.restore(); }
     const a = clamp(w * 0.036, 22, 42), row = w < 620 ? [['fern', 0.14], ['tulip', 0.3], ['daisy', 0.7], ['sunflower', 0.87]] : [['fern', 0.12], ['sunflower', 0.2], ['tulip', 0.29], ['lavender', 0.37], ['daisy', 0.63], ['rose', 0.71], ['morningGlory', 0.8], ['primrose', 0.88]];
     g.save(); row.forEach(([kind, u], i) => drawPlant(g, kind, { x: w * u, y: hill(w * u) + h * 0.09 + (i % 2) * a * 0.35 }, a, { sway: t ? Math.sin(t * 0.8 + i) * 0.6 : 0, asleep: true })); g.restore();
   }

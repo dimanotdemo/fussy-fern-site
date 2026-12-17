@@ -1,4 +1,4 @@
-import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=19';
+import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=23';
 
 const $ = (s, root = document) => root.querySelector(s);
 const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
@@ -26,7 +26,7 @@ function play() {
   const setHour = (h) => {
     garden.setHour(h); range.value = h; fill(range); time.textContent = clock(h); range.setAttribute('aria-valuetext', clock(h));
     const low = 1 - Math.min(1, Math.max(0, (sunAt(40, 0, h).elevation - 4) / 34));
-    hero.style.setProperty('--sky-a', mix('#7CCBF2', '#A7B9E6', low)); hero.style.setProperty('--sky-b', mix('#C4E9F4', '#FFD3A6', low));
+    hero.style.setProperty('--sky-a', mix('#FFDD7E', '#FFC46B', low)); hero.style.setProperty('--sky-b', mix('#FFF1CC', '#FFE3B0', low));
   };
   const stop = () => { playing = null; run.textContent = 'Play the day'; };
   const go = (from, to, seconds) => {
@@ -179,7 +179,7 @@ function patch() {
 
 /* Safari tints its bars with the page's own colour, so that colour follows the sky down the page. */
 function sky() {
-  const stops = [['.hero', 0, '#7CCBF2'], ['.year', 0, '#CFECF3'], ['.today', 0, '#FFF4D9'], ['.mine', 0, '#FFE1AC'], ['.dusk', 0, '#FFBE8F'], ['.dusk', 0.09, '#F0958F'], ['.dusk', 0.21, '#A3619A'], ['.dusk', 0.42, '#6C5093'], ['.dusk', 0.7, '#453F80'], ['.help', 0, '#2B2E66'], ['.bed', 0, '#1D2250'], ['.bed', 1, '#2A2C62']];
+  const stops = [['.hero', 0, '#FFDD7E'], ['.year', 0, '#FFF1CC'], ['.mine', 0.2, '#FFF1CC'], ['.mine', 0.26, '#FFDD7E'], ['.dusk', 0.15, '#FFDD7E'], ['.dusk', 0.21, '#4A57A0'], ['.help', 0.07, '#4A57A0'], ['.help', 0.11, '#262B5A'], ['.bed', 1, '#262B5A']];
   let due = false;
   const paint = () => {
     due = false; const at = stops.map(([s, f, colour]) => { const r = $(s).getBoundingClientRect(); return [r.top + r.height * f, colour]; }), i = at.findLastIndex(([y]) => y <= 1), [y0, a] = at[Math.max(0, i)], [y1, b] = at[Math.min(at.length - 1, i + 1)];

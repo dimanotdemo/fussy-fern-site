@@ -1,17 +1,22 @@
 {
-  // Static support site for Sundial Garden, served by Workers static assets.
+  // Static support site for Fussy Fern, served by Workers static assets.
   // Deploy: npx wrangler deploy (from this folder).
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "sundial-garden-site",
   "compatibility_date": "2026-12-01",
   "account_id": "64bf389ab3f515ceb38fbf72a3328922",
+  "main": "src/worker.js",
   "workers_dev": true,
   "routes": [
+    { "pattern": "fussyfern.com", "custom_domain": true },
+    { "pattern": "www.fussyfern.com", "custom_domain": true },
     { "pattern": "sundialgarden.app", "custom_domain": true },
     { "pattern": "www.sundialgarden.app", "custom_domain": true }
   ],
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
     "not_found_handling": "404-page"
   }
 }
