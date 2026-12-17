@@ -7,6 +7,7 @@
   "account_id": "64bf389ab3f515ceb38fbf72a3328922",
   "workers_dev": true,
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "not_found_handling": "404-page"
   }
 }
