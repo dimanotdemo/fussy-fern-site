@@ -8,7 +8,7 @@ const C = {
   grassEdge: '#62B04A', dirtL: '#C9874A', dirtR: '#AE6E37',
   shade: '#6F7EC4', leaf: '#3FA34D', leafLight: '#6CCB5F', leafDark: '#2B7A38', trunk: '#9A6235',
   stone: '#C9C4BC', stoneDark: '#9E978C', wood: '#D39A5C', brick: '#E07A5F', water: '#5EC4E8',
-  petal: '#FFC93C', lavender: '#A889E3', warn: '#E5484D', face: '#5C331A', night: '#33408C',
+  petal: '#FFC93C', lavender: '#A889E3', petalFaded: '#ECC765', lavenderFaded: '#B9A9D3', gloryFaded: '#9497D8', primroseFaded: '#EFE3AC', leafFaded: '#76B074', warn: '#E5484D', face: '#5C331A', night: '#33408C',
 };
 /** What the ground and the leaves look like in each season (the same colors as the app's Theme.swift). */
 const LOOK = {
@@ -315,8 +315,7 @@ function drawPot(g, p, a, happy, style = 'terracotta', asleep = false) {
 function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 'terracotta', asleep = false } = {}) {
   contact(g, base, a * 1.1 * Math.max(0.6, 1 - hop / a * 0.6));
   const p = { x: base.x, y: base.y - hop }, top = p.y - a * 0.62, br = sway * a * 0.07, droop = happy ? 0 : a * 0.12;
-  const root = { x: p.x, y: top }, thin = Math.max(1.3, a * 0.075), keep = g.globalAlpha;
-  const fade = (v) => { g.globalAlpha = keep * (happy ? 1 : v); };
+  const root = { x: p.x, y: top }, thin = Math.max(1.3, a * 0.075);
   switch (kind) {
     case 'sunflower': case 'goldenSunflower': {
       const gold = kind === 'goldenSunflower', x = p.x + (happy ? 0 : a * 0.12) + br, y = top - a * (gold ? 1.05 : 1) + droop;
@@ -324,14 +323,14 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
       stem(g, root, { x, y }, -a * 0.1, Math.max(1.5, a * 0.09), C.leaf);
       for (const k of [-1, 1]) oval(g, p.x + k * a * 0.18, top - a * 0.37, a * 0.16, a * 0.08, C.leafLight);
       if (gold) { head(g, x, y, a * 0.4, 14, '#FFDB40', '#B8731A'); break; }
-      fade(0.75); for (let k = 0; k < 12; k++) dot(g, x + a * 0.3 * Math.cos(k / 12 * TAU), y + a * 0.3 * Math.sin(k / 12 * TAU), a * 0.14, C.petal); fade(1);
-      g.globalAlpha = keep; dot(g, x, y, a * 0.2, '#8C5429'); break;
+      for (let k = 0; k < 12; k++) dot(g, x + a * 0.3 * Math.cos(k / 12 * TAU), y + a * 0.3 * Math.sin(k / 12 * TAU), a * 0.14, happy ? C.petal : C.petalFaded);
+      dot(g, x, y, a * 0.2, '#8C5429'); break;
     }
     case 'lavender':
       for (const [dx, h] of [[-0.22, 0.85], [-0.07, 1.05], [0.08, 0.95], [0.22, 0.8]]) {
         const x = p.x + dx * a * (happy ? 1 : 1.5) + br * h, y = top - a * h + droop;
         stem(g, { x: p.x + dx * a * 0.4, y: top }, { x, y }, 0, Math.max(1.2, a * 0.06), C.leaf);
-        fade(0.7); pill(g, x - a * 0.09, y - a * 0.05, a * 0.18, a * 0.42, a * 0.09, C.lavender); g.globalAlpha = keep;
+        pill(g, x - a * 0.09, y - a * 0.05, a * 0.18, a * 0.42, a * 0.09, happy ? C.lavender : C.lavenderFaded);
       } break;
     case 'fern':
       for (let k = 0; k < 5; k++) {
@@ -351,15 +350,15 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
       rope(g, Math.max(1.5, a * 0.08), C.leaf, () => { g.moveTo(p.x - a * 0.12, top); g.bezierCurveTo(p.x + a * 0.4, top - a * 0.4, p.x - a * 0.4, top - a * 0.85, tx, ty + a * 0.1); });
       for (const [dx, h] of [[0.22, 0.38], [-0.24, 0.72], [0.14, 1.08]]) {
         const x = p.x + dx * a + br * h, y = top - a * h + droop, r = a * (happy ? 0.2 : 0.13);
-        dot(g, x, y, r, '#6B73F2'); dot(g, x, y, r * 0.5, 'rgba(255,255,255,0.9)'); dot(g, x, y, r * 0.2, C.sun);
+        dot(g, x, y, r, happy ? '#6B73F2' : C.gloryFaded); dot(g, x, y, r * 0.5, 'rgba(255,255,255,0.9)'); dot(g, x, y, r * 0.2, C.sun);
       } break;
     }
     case 'primrose':
-      for (const k of [-1, 0, 1]) oval(g, p.x + k * a * 0.3, top - a * 0.17 + droop, a * 0.22, a * 0.13, C.leaf);
+      for (const k of [-1, 0, 1]) oval(g, p.x + k * a * 0.3, top - a * 0.17 + droop, a * 0.22, a * 0.13, happy ? C.leaf : C.leafFaded);
       for (const [dx, h] of [[-0.26, 0.55], [0.02, 0.8], [0.28, 0.5]]) {
         const x = p.x + dx * a + br * h, y = top - a * h + droop * 1.5, r = a * (happy ? 0.1 : 0.075);
         stem(g, { x: p.x + dx * a * 0.4, y: top }, { x, y }, 0, Math.max(1.2, a * 0.06), C.leaf);
-        for (let k = 0; k < 4; k++) dot(g, x + r * 0.9 * Math.cos(k / 4 * TAU + 0.785), y + r * 0.9 * Math.sin(k / 4 * TAU + 0.785), r, '#FFED8C');
+        for (let k = 0; k < 4; k++) dot(g, x + r * 0.9 * Math.cos(k / 4 * TAU + 0.785), y + r * 0.9 * Math.sin(k / 4 * TAU + 0.785), r, happy ? '#FFED8C' : C.primroseFaded);
         dot(g, x, y, r * 0.55, C.sunDeep);
       } break;
     case 'daisy':
