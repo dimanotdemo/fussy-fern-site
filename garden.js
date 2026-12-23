@@ -5,11 +5,21 @@
 const TAU = Math.PI * 2;
 const C = {
   ink: '#3B3350', card: '#FFFFFF', good: '#3F9E3A', sun: '#FFC93C', sunDeep: '#FF9F1C',
-  grassA: '#8CD86C', grassB: '#7DCC5F', grassEdge: '#62B04A', dirtL: '#C9874A', dirtR: '#AE6E37',
+  grassEdge: '#62B04A', dirtL: '#C9874A', dirtR: '#AE6E37',
   shade: '#6F7EC4', leaf: '#3FA34D', leafLight: '#6CCB5F', leafDark: '#2B7A38', trunk: '#9A6235',
   stone: '#C9C4BC', stoneDark: '#9E978C', wood: '#D39A5C', brick: '#E07A5F', water: '#5EC4E8',
-  petal: '#FFC93C', lavender: '#A889E3', warn: '#E5484D', face: '#5C331A', night: '#33408C',
+  petal: '#FFC93C', lavender: '#A889E3', petalFaded: '#ECC765', lavenderFaded: '#B9A9D3', gloryFaded: '#9497D8', primroseFaded: '#EFE3AC', leafFaded: '#76B074', warn: '#E5484D', face: '#5C331A', night: '#33408C',
 };
+/** What the ground and the leaves look like in each season (the same colors as the app's Theme.swift). */
+const LOOK = {
+  spring: { a: '#8CD86C', b: '#7DCC5F', edge: '#62B04A' },
+  summer: { a: '#B4DA5A', b: '#A5CD4E', edge: '#7FAA35' },
+  autumn: { a: '#D6D06C', b: '#C9C25D', edge: '#A39A3C', leaves: ['#F6B04E', '#E27F35', '#BC5A2C'] },
+  winter: { a: '#EAF4FC', b: '#D7E8F6', edge: '#FFFFFF' },
+};
+const FALLEN = ['#D9583B', '#EE9235', '#A9713A'], BLOSSOM = '#FFC4DC', SNOWCAP = '#DCEAF8';
+/** The season of a month, 0 for January. */
+export const seasonOf = (month) => ['winter', 'spring', 'summer', 'autumn'][Math.floor((month + 1) % 12 / 3)];
 const HEIGHT = { lantern: 0.4, hedge: 0.7, trellis: 1.1, tree: 1.6, wall: 1.1, oak: 2, pond: 0 };
 const NAME = { lantern: 'stone lantern', hedge: 'hedge', trellis: 'trellis', tree: 'tree', fern: 'fern', sunflower: 'sunflower', lavender: 'lavender', morningGlory: 'morning glory', primrose: 'evening primrose' };
 const HOURS = Array.from({ length: 12 }, (_, i) => 6.5 + i);
@@ -129,7 +139,55 @@ function tinyFace(g, x, y, s, ink) {
   rope(g, Math.max(1, s * 0.06), ink, () => g.arc(x, y + s * 0.02, s * 0.2, 0.44, Math.PI - 0.44));
 }
 
-function drawIsland(g, L) {
+/** A small steady stream of numbers from 0 to 1, so scattered things always lie in the same places. */
+const steady = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+/** A pointed leaf, `long` from its middle to each tip. */
+function leaf(g, x, y, long, turn, colour, flat = 1) {
+  g.save(); g.translate(x, y); g.scale(1, flat); g.rotate(turn); g.beginPath(); g.moveTo(-long, 0);
+  g.quadraticCurveTo(0, -long * 0.95, long, 0); g.quadraticCurveTo(0, long * 0.95, -long, 0); g.fillStyle = colour; g.fill(); g.restore();
+}
+
+/** Small things lying near the edges of the tiles, clear of whatever stands in the middle. */
+function scatter(g, L, look) {
+  const a = L.a, next = steady(L.cols * 31 + L.rows * 7 + 5);
+  const blades = (p, d, tall, short, colour) => rope(g, Math.max(1, a * 0.045), colour, () => { for (const dx of [-d, 0, d]) { g.moveTo(p.x, p.y); g.lineTo(p.x + dx * a, p.y - a * (dx ? short : tall)); } });
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) for (let k = 0; k < (look === 'autumn' ? 3 : 2); k++) {
+    const near = 0.1 + next() * 0.12, along = 0.12 + next() * 0.76, far = next() < 0.5 ? near : 1 - near, [u, v] = next() < 0.5 ? [far, along] : [along, far];
+    const p = L.iso(c + u, r + v), pick = Math.floor(next() * 10), turn = next() * TAU, size = next();
+    if (look === 'spring' && pick < 5) {
+      for (let q = 0; q < 5; q++) oval(g, p.x + a * 0.075 * Math.cos(q / 5 * TAU + turn), p.y + a * 0.05 * Math.sin(q / 5 * TAU + turn), a * 0.05, a * 0.038, pick < 3 ? BLOSSOM : '#fff');
+      oval(g, p.x, p.y, a * 0.035, a * 0.028, C.petal);
+    } else if (look === 'summer' && pick < 6) {
+      blades(p, 0.09, 0.2, 0.14, LOOK.summer.edge); if (pick < 2) dot(g, p.x, p.y - a * 0.22, a * 0.065, '#FFF3C4');
+    } else if (look === 'autumn' && pick < 8) leaf(g, p.x, p.y, a * (0.16 + 0.06 * size), turn, FALLEN[pick % 3], 0.7);
+    else if (look === 'winter' && pick < 3) { oval(g, p.x, p.y, a * 0.2, a * 0.1, '#fff'); blades(p, 0.08, 0.17, 0.12, C.grassEdge); }
+  }
+}
+
+/** Petals, butterflies, leaves or snowflakes drifting by. Only while things move. */
+function weather(g, w, h, a, look, t) {
+  if (!t || still.matches) return;
+  const next = steady(23);
+  for (let k = 0; k < { spring: 5, summer: 2, autumn: 6, winter: 14 }[look]; k++) {
+    const x0 = next(), start = next(), pace = 0.8 + 0.4 * next(), phase = next() * TAU, big = 0.75 + 0.5 * next();
+    g.save();
+    if (look === 'summer') {
+      const q = t * 0.25 * pace + phase, open = 0.35 + 0.65 * Math.abs(Math.sin(t * 5 + phase));
+      g.translate(w * (0.3 + 0.4 * x0 + 0.2 * Math.sin(q)), h * (0.42 + 0.16 * Math.sin(q * 1.7))); g.rotate(0.35 * Math.cos(q));
+      for (const s of [-1, 1]) for (const [y, r] of [[-0.05, 0.13], [0.08, 0.09]]) oval(g, s * a * r * open * 1.05, a * y, a * r * open, a * r, y < 0 ? '#FF8A5C' : '#E8663C');
+      pill(g, -a * 0.02, -a * 0.13, a * 0.04, a * 0.26, a * 0.02, C.ink);
+    } else {
+      const q = (t * pace / (look === 'winter' ? 13 : 17) + start) % 1, sway = Math.sin(t * 0.9 * pace + phase);
+      g.globalAlpha = Math.min(1, Math.min(q, 1 - q) * 8) * 0.9; g.translate(x0 * w + sway * a * 0.5, q * h);
+      if (look === 'winter') dot(g, 0, 0, a * 0.06 * big, '#fff'); else leaf(g, 0, 0, a * (look === 'autumn' ? 0.17 : 0.1) * big, sway * 0.9 + phase, look === 'spring' ? '#FF9CC2' : FALLEN[Math.floor(phase) % 3]);
+    }
+    g.restore();
+  }
+}
+
+function drawIsland(g, L, look = 'spring') {
+  const ground = LOOK[look];
   const w = L.iso(0, L.rows), s = L.iso(L.cols, L.rows), e = L.iso(L.cols, 0);
   const down = (p, d) => ({ x: p.x, y: p.y + d });
   g.save();
@@ -138,10 +196,20 @@ function drawIsland(g, L) {
   g.restore();
   poly(g, [w, s, down(s, L.thick), down(w, L.thick)], C.dirtL);
   poly(g, [s, e, down(e, L.thick), down(s, L.thick)], C.dirtR);
-  poly(g, [w, s, e, down(e, L.thick * 0.22), down(s, L.thick * 0.22), down(w, L.thick * 0.22)], C.grassEdge);
-  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
-    poly(g, [L.iso(c, r), L.iso(c + 1, r), L.iso(c + 1, r + 1), L.iso(c, r + 1)], (r + c) % 2 ? C.grassB : C.grassA);
+  poly(g, [w, s, e, down(e, L.thick * 0.22), down(s, L.thick * 0.22), down(w, L.thick * 0.22)], ground.edge);
+  if (look === 'winter') {
+    // Snow hanging over the front edges, in uneven soft drips.
+    const next = steady(7);
+    for (const [from, to, n] of [[w, s, L.cols * 2], [s, e, L.rows * 2]]) for (let k = 0; k < n; k++) {
+      const q = (k + 0.5) / n, half = Math.abs(to.x - from.x) / n / 2;
+      pill(g, from.x + (to.x - from.x) * q - half, from.y + (to.y - from.y) * q - L.b * 0.1, half * 2, L.thick * (0.3 + 0.3 * next()) + L.b * 0.1, half * 0.95, ground.edge);
+    }
+    pill(g, s.x - L.a * 0.26, s.y - L.b * 0.3, L.a * 0.52, L.thick * 0.6 + L.b * 0.3, L.a * 0.24, ground.edge);
   }
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+    poly(g, [L.iso(c, r), L.iso(c + 1, r), L.iso(c + 1, r + 1), L.iso(c, r + 1)], (r + c) % 2 ? ground.b : ground.a);
+  }
+  scatter(g, L, look);
 }
 
 /** The sun: a plain golden disc, palest in the middle, with warm light fading out around it. No face and no rays. */
@@ -164,24 +232,30 @@ function box(g, p, L, inset, height, top, left, right) {
   poly(g, [at(-k, -k, up), at(k, -k, up), at(k, k, up), at(-k, k, up)], top);
 }
 
-function drawPiece(g, kind, base, L, air = 0, time = 0) {
-  const a = L.a, p = { x: base.x, y: base.y - air };
+/** A ball of leaves, with snow on top in winter. */
+function crown(g, x, y, r, light, base, look) {
+  ball(g, x, y, r, light, base); if (look !== 'winter') return;
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip(); oval(g, x, y - r, r * 1.05, r * 0.75, SNOWCAP); g.restore();
+}
+
+function drawPiece(g, kind, base, L, air = 0, time = 0, look = 'spring') {
+  const a = L.a, p = { x: base.x, y: base.y - air }, [light, leafy, dark] = LOOK[look].leaves ?? [C.leafLight, C.leaf, C.leafDark];
   if (kind === 'lantern') {
     contact(g, base, a);
     box(g, p, L, 0.26, 0.12, C.stone, C.stoneDark, '#8B857B');
     const m = { x: p.x, y: p.y - L.lift * 0.12 };
     box(g, m, L, 0.32, 0.22, C.stone, C.stone, C.stoneDark);
     pill(g, m.x - a * 0.13, m.y - L.lift * 0.2, a * 0.26, a * 0.2, 2, C.sun);
-    poly(g, [{ x: p.x, y: p.y - L.lift * 0.62 }, { x: p.x + a * 0.42, y: p.y - L.lift * 0.32 }, { x: p.x, y: p.y - L.lift * 0.24 }, { x: p.x - a * 0.42, y: p.y - L.lift * 0.32 }], C.stoneDark);
+    poly(g, [{ x: p.x, y: p.y - L.lift * 0.62 }, { x: p.x + a * 0.42, y: p.y - L.lift * 0.32 }, { x: p.x, y: p.y - L.lift * 0.24 }, { x: p.x - a * 0.42, y: p.y - L.lift * 0.32 }], look === 'winter' ? SNOWCAP : C.stoneDark);
   } else if (kind === 'hedge') {
     contact(g, base, a * 1.7);
-    for (const [u, v] of [[-0.28, 0], [0, 0], [0.28, 0], [-0.14, 0.12], [0.14, 0.12]]) ball(g, p.x + (u - v) * a, p.y + (u + v) * L.b - L.lift * 0.35, a * 0.42, C.leafLight, C.leaf);
+    for (const [u, v] of [[-0.28, 0], [0, 0], [0.28, 0], [-0.14, 0.12], [0.14, 0.12]]) crown(g, p.x + (u - v) * a, p.y + (u + v) * L.b - L.lift * 0.35, a * 0.42, C.leafLight, C.leaf, look);
   } else if (kind === 'trellis') {
     contact(g, base, a * 1.4);
     const h = L.lift * 1.1, l = { x: p.x - a * 0.55, y: p.y + L.b * 0.1 }, r = { x: p.x + a * 0.55, y: p.y - L.b * 0.1 };
     rope(g, Math.max(2, a * 0.12), C.wood, () => { g.moveTo(l.x, l.y); g.lineTo(l.x, l.y - h); g.quadraticCurveTo(p.x, p.y - h * 1.45, r.x, r.y - h); g.lineTo(r.x, r.y); });
     for (const f of [0.25, 0.5, 0.75]) rope(g, Math.max(1.2, a * 0.06), C.wood, () => { const x = l.x + (r.x - l.x) * f, y = l.y + (r.y - l.y) * f; g.moveTo(x, y); g.lineTo(x, y - h * 1.1); });
-    for (const [fx, fy] of [[0.15, 0.55], [0.45, 0.9], [0.75, 0.4], [0.3, 0.25], [0.62, 0.7]]) ball(g, l.x + (r.x - l.x) * fx, l.y - h * fy, a * 0.13, C.leafLight, C.leaf);
+    for (const [fx, fy] of [[0.15, 0.55], [0.45, 0.9], [0.75, 0.4], [0.3, 0.25], [0.62, 0.7]]) crown(g, l.x + (r.x - l.x) * fx, l.y - h * fy, a * 0.13, light, leafy, look);
   } else if (kind === 'tree' || kind === 'oak') {
     const big = kind === 'oak';
     contact(g, base, a * (big ? 1.9 : 1.4));
@@ -189,19 +263,24 @@ function drawPiece(g, kind, base, L, air = 0, time = 0) {
     pill(g, p.x - tw / 2, p.y - th, tw, th, a * 0.08, C.trunk);
     const x = p.x, y = p.y - L.lift * (big ? 1.6 : 1.15);
     if (big) {
-      for (const [dx, dy, r] of [[-0.45, 0.25, 0.55], [0.45, 0.2, 0.52], [-0.2, -0.3, 0.55], [0.25, -0.28, 0.5]]) ball(g, x + dx * a, y + dy * a, a * r, C.leaf, C.leafDark);
-      ball(g, x, y, a * 0.7, C.leafLight, C.leaf);
+      for (const [dx, dy, r] of [[-0.45, 0.25, 0.55], [0.45, 0.2, 0.52], [-0.2, -0.3, 0.55], [0.25, -0.28, 0.5]]) crown(g, x + dx * a, y + dy * a, a * r, leafy, dark, look);
+      crown(g, x, y, a * 0.7, light, leafy, look);
     } else {
-      ball(g, x - a * 0.3, y + a * 0.15, a * 0.45, C.leafLight, C.leaf);
-      ball(g, x + a * 0.3, y + a * 0.12, a * 0.42, C.leafLight, C.leaf);
-      ball(g, x, y, a * 0.58, C.leafLight, C.leaf);
-      oval(g, x - a * 0.14, y - a * 0.3, a * 0.12, a * 0.08, 'rgba(255,255,255,0.35)');
+      crown(g, x - a * 0.3, y + a * 0.15, a * 0.45, light, leafy, look);
+      crown(g, x + a * 0.3, y + a * 0.12, a * 0.42, light, leafy, look);
+      crown(g, x, y, a * 0.58, light, leafy, look);
+      if (look !== 'winter') oval(g, x - a * 0.14, y - a * 0.3, a * 0.12, a * 0.08, 'rgba(255,255,255,0.35)');
     }
+    if (look === 'spring') { const r = a * (big ? 0.85 : 0.7); for (const [dx, dy] of [[-0.75, 0.25], [-0.35, -0.45], [0.1, 0.35], [0.35, -0.2], [0.8, 0.3], [-0.2, 0], [0.15, -0.7]]) dot(g, x + dx * r, y + dy * r, r * 0.13, BLOSSOM); }
   } else if (kind === 'wall') {
     contact(g, base, a * 1.8);
     box(g, p, L, 0.06, 1.1, '#E9A18F', C.brick, '#BE6851');
   } else if (kind === 'pond') {
     const rx = a * 0.85, ry = L.b * 0.85;
+    if (look === 'winter') {
+      oval(g, p.x, p.y, rx, ry, '#BFE3F5'); g.lineWidth = Math.max(2, a * 0.1); g.strokeStyle = '#fff'; g.stroke();
+      return rope(g, Math.max(1, a * 0.05), 'rgba(255,255,255,0.9)', () => { for (const [x, y, long] of [[-0.45, -0.15, 0.5], [0.05, 0.25, 0.42], [0.1, -0.35, 0.3]]) { g.moveTo(p.x + x * rx, p.y + y * ry); g.lineTo(p.x + (x + long) * rx, p.y + (y - 0.22) * ry); } });
+    }
     oval(g, p.x, p.y, rx, ry, C.water); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.stroke();
     oval(g, p.x - rx * 0.25 + Math.sin(time * 1.3) * rx * 0.1, p.y - ry * 0.34, rx * 0.25, ry * 0.11, 'rgba(255,255,255,0.55)');
     oval(g, p.x + rx * 0.36, p.y + ry * 0.23 + Math.sin(time * 0.9 + 1) * ry * 0.06, rx * 0.21, ry * 0.18, C.leafLight);
@@ -236,8 +315,7 @@ function drawPot(g, p, a, happy, style = 'terracotta', asleep = false) {
 function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 'terracotta', asleep = false } = {}) {
   contact(g, base, a * 1.1 * Math.max(0.6, 1 - hop / a * 0.6));
   const p = { x: base.x, y: base.y - hop }, top = p.y - a * 0.62, br = sway * a * 0.07, droop = happy ? 0 : a * 0.12;
-  const root = { x: p.x, y: top }, thin = Math.max(1.3, a * 0.075), keep = g.globalAlpha;
-  const fade = (v) => { g.globalAlpha = keep * (happy ? 1 : v); };
+  const root = { x: p.x, y: top }, thin = Math.max(1.3, a * 0.075);
   switch (kind) {
     case 'sunflower': case 'goldenSunflower': {
       const gold = kind === 'goldenSunflower', x = p.x + (happy ? 0 : a * 0.12) + br, y = top - a * (gold ? 1.05 : 1) + droop;
@@ -245,14 +323,14 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
       stem(g, root, { x, y }, -a * 0.1, Math.max(1.5, a * 0.09), C.leaf);
       for (const k of [-1, 1]) oval(g, p.x + k * a * 0.18, top - a * 0.37, a * 0.16, a * 0.08, C.leafLight);
       if (gold) { head(g, x, y, a * 0.4, 14, '#FFDB40', '#B8731A'); break; }
-      fade(0.75); for (let k = 0; k < 12; k++) dot(g, x + a * 0.3 * Math.cos(k / 12 * TAU), y + a * 0.3 * Math.sin(k / 12 * TAU), a * 0.14, C.petal); fade(1);
-      g.globalAlpha = keep; dot(g, x, y, a * 0.2, '#8C5429'); break;
+      for (let k = 0; k < 12; k++) dot(g, x + a * 0.3 * Math.cos(k / 12 * TAU), y + a * 0.3 * Math.sin(k / 12 * TAU), a * 0.14, happy ? C.petal : C.petalFaded);
+      dot(g, x, y, a * 0.2, '#8C5429'); break;
     }
     case 'lavender':
       for (const [dx, h] of [[-0.22, 0.85], [-0.07, 1.05], [0.08, 0.95], [0.22, 0.8]]) {
         const x = p.x + dx * a * (happy ? 1 : 1.5) + br * h, y = top - a * h + droop;
         stem(g, { x: p.x + dx * a * 0.4, y: top }, { x, y }, 0, Math.max(1.2, a * 0.06), C.leaf);
-        fade(0.7); pill(g, x - a * 0.09, y - a * 0.05, a * 0.18, a * 0.42, a * 0.09, C.lavender); g.globalAlpha = keep;
+        pill(g, x - a * 0.09, y - a * 0.05, a * 0.18, a * 0.42, a * 0.09, happy ? C.lavender : C.lavenderFaded);
       } break;
     case 'fern':
       for (let k = 0; k < 5; k++) {
@@ -272,15 +350,15 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
       rope(g, Math.max(1.5, a * 0.08), C.leaf, () => { g.moveTo(p.x - a * 0.12, top); g.bezierCurveTo(p.x + a * 0.4, top - a * 0.4, p.x - a * 0.4, top - a * 0.85, tx, ty + a * 0.1); });
       for (const [dx, h] of [[0.22, 0.38], [-0.24, 0.72], [0.14, 1.08]]) {
         const x = p.x + dx * a + br * h, y = top - a * h + droop, r = a * (happy ? 0.2 : 0.13);
-        dot(g, x, y, r, '#6B73F2'); dot(g, x, y, r * 0.5, 'rgba(255,255,255,0.9)'); dot(g, x, y, r * 0.2, C.sun);
+        dot(g, x, y, r, happy ? '#6B73F2' : C.gloryFaded); dot(g, x, y, r * 0.5, 'rgba(255,255,255,0.9)'); dot(g, x, y, r * 0.2, C.sun);
       } break;
     }
     case 'primrose':
-      for (const k of [-1, 0, 1]) oval(g, p.x + k * a * 0.3, top - a * 0.17 + droop, a * 0.22, a * 0.13, C.leaf);
+      for (const k of [-1, 0, 1]) oval(g, p.x + k * a * 0.3, top - a * 0.17 + droop, a * 0.22, a * 0.13, happy ? C.leaf : C.leafFaded);
       for (const [dx, h] of [[-0.26, 0.55], [0.02, 0.8], [0.28, 0.5]]) {
         const x = p.x + dx * a + br * h, y = top - a * h + droop * 1.5, r = a * (happy ? 0.1 : 0.075);
         stem(g, { x: p.x + dx * a * 0.4, y: top }, { x, y }, 0, Math.max(1.2, a * 0.06), C.leaf);
-        for (let k = 0; k < 4; k++) dot(g, x + r * 0.9 * Math.cos(k / 4 * TAU + 0.785), y + r * 0.9 * Math.sin(k / 4 * TAU + 0.785), r, '#FFED8C');
+        for (let k = 0; k < 4; k++) dot(g, x + r * 0.9 * Math.cos(k / 4 * TAU + 0.785), y + r * 0.9 * Math.sin(k / 4 * TAU + 0.785), r, happy ? '#FFED8C' : C.primroseFaded);
         dot(g, x, y, r * 0.55, C.sunDeep);
       } break;
     case 'daisy':
@@ -349,8 +427,8 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
 /** Anything that can stand in My Garden. */
 function drawItem(g, kind, base, L, a, opts) {
   const hop = opts.hop || 0;
-  if (kind === 'pond') return drawPiece(g, 'pond', base, L, 0, opts.time);
-  if (kind === 'lantern') return drawPiece(g, 'lantern', base, L, hop);
+  if (kind === 'pond') return drawPiece(g, 'pond', base, L, 0, opts.time, opts.look);
+  if (kind === 'lantern') return drawPiece(g, 'lantern', base, L, hop, 0, opts.look);
   if (kind === 'pumpkin') {
     contact(g, base, a * 1.2); const y = base.y - a * 0.32 - hop;
     for (const [dx, w] of [[-0.3, 0.5], [0.3, 0.5], [0, 0.62]]) oval(g, base.x + dx * a, y, a * w / 2, a * 0.34, dx ? '#ED7A24' : '#FF9933');
@@ -458,10 +536,13 @@ export class Garden extends Stage {
 
   paint(t) {
     const { g, L, level } = this, standing = this.standing(), sun = sunAt(level.lat, level.decl, this.hour), now = performance.now() / 1000;
-    drawIsland(g, L);
+    const look = level.look ?? 'spring'; drawIsland(g, L, look);
     const top = [L.iso(0, 0), L.iso(L.cols, 0), L.iso(L.cols, L.rows), L.iso(0, L.rows)];
     const low = 1 - clamp((sun.elevation - 8) / 34, 0, 1);
-    if (low > 0.01) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = low * 0.55; poly(g, top, '#FFD69E'); g.restore(); }
+    if (look === 'winter') {
+      // Snow stays icy through the day and blushes only near sunrise and sunset, as in the app.
+      const blush = 1 - clamp((sun.elevation - 5) / 15, 0, 1); g.save(); g.globalAlpha = blush * 0.5; poly(g, top, '#FFD9BD'); g.restore();
+    } else if (low > 0.01) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = low * 0.55; poly(g, top, '#FFD69E'); g.restore(); }
     const cast = (s, v) => { const o = origin(level, s), h = HEIGHT[s.kind], sq = [o, { x: o.x + 1, y: o.y }, { x: o.x + 1, y: o.y + 1 }, { x: o.x, y: o.y + 1 }]; return hull([...sq, ...sq.map((p) => ({ x: p.x + v.x * h, y: p.y + v.y * h }))]); };
     const casters = [...level.scenery, ...standing].filter((s) => HEIGHT[s.kind] > 0);
     // A held piece shows every hour's shadow at once, so you can see its whole day.
@@ -501,7 +582,7 @@ export class Garden extends Stage {
       if (th.what === 'piece') {
         const q = (now - (this.drops.get(th.i) ?? -9)) / 0.7, air = !still.matches && th.i !== undefined && q >= 0 && q < 1 ? L.a * 1.4 * Math.exp(-5 * q) * Math.abs(Math.cos(q * 2.6 * Math.PI)) : 0;
         const nudge = this.invite && th.i !== undefined && t ? L.a * 0.22 * Math.max(0, Math.sin((t % 2.6) * 7)) * (t % 2.6 < 0.9 ? 1 : 0) : 0;
-        drawPiece(g, th.kind, at, L, air + nudge, t);
+        drawPiece(g, th.kind, at, L, air + nudge, t, look);
       } else {
         const p = centre(level, th), dark = sun.lit && casters.some((k) => covers(p, origin(level, k), { x: sun.shadow.x * HEIGHT[k.kind], y: sun.shadow.y * HEIGHT[k.kind] }));
         // Scored on its whole day, or with smile 'lit' on whether the sun is on it right now.
@@ -509,11 +590,12 @@ export class Garden extends Stage {
         if (dark) this.shaded(at, () => drawPlant(this.sg, th.kind, { x: L.a * 1.6, y: L.a * 3.2 }, L.a, opts)); else drawPlant(g, th.kind, at, L.a, opts);
       }
     }
+    weather(g, this.w, this.h, L.a, look, t);
     if (this.signs) this.paintSigns();
     if (this.showSun) { const s = L.sun(sun), bob = t ? Math.sin(t * 1.5) * L.sunR * 0.08 : 0; this.sunSpot = s; drawSun(g, s.x, s.y + bob, L.sunR, { dim: !sun.lit }); }
     if (this.drag) {
       g.save(); g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = 16 * this.dpr; g.shadowOffsetY = 12 * this.dpr;
-      const f = this.drag; drawPiece(g, this.pieces[f.i].kind, { x: f.x, y: f.y }, L); g.restore();
+      const f = this.drag; drawPiece(g, this.pieces[f.i].kind, { x: f.x, y: f.y }, L, 0, 0, look); g.restore();
     }
     if (this.won) this.confetti(now - this.won);
   }
@@ -629,7 +711,7 @@ export function placeSigns(plants, bodies, sizes, a, W, H) {
 /* ---------- My Garden: a crowded island that plants itself ---------- */
 
 export class Patch extends Stage {
-  constructor(canvas, items, { side = 5, pots = ['terracotta'], asleep = false } = {}) { super(canvas); Object.assign(this, { items, side, pots, asleep, hops: new Map() }); }
+  constructor(canvas, items, { side = 5, pots = ['terracotta'], asleep = false, look = 'spring' } = {}) { super(canvas); Object.assign(this, { items, side, pots, asleep, look, hops: new Map() }); }
   layout() { this.L = new Layout(this.w, this.h, this.side, this.side, 4.7); this.L.dpr = this.dpr; }
   seen(e) { if (!this.start && e.intersectionRatio >= 0) this.waiting = true; }
   step(t) { if (this.waiting && this.canvas.getBoundingClientRect().top < innerHeight * 0.72) { this.waiting = false; this.start = t; } }
@@ -640,16 +722,17 @@ export class Patch extends Stage {
   }
   poke(it) { if (it) this.hops.set(it, performance.now() / 1000); this.named = it; this.dirty = true; }
   paint(t) {
-    const { g, L } = this, now = performance.now() / 1000; drawIsland(g, L);
+    const { g, L } = this, now = performance.now() / 1000; drawIsland(g, L, this.look);
     const items = [...this.items].sort((a, b) => a.c + a.r - b.c - b.r || a.c - b.c);
     for (const it of items) {
       const n = this.items.indexOf(it), age = still.matches ? 9 : this.start === undefined ? -1 : t - this.start - n * 0.075; if (age <= 0) continue;
       const q = Math.min(1, age / 0.6), grow = q === 1 ? 1 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2), p = (now - (this.hops.get(it) ?? -9)) / 0.5, at = L.mid(it);
       g.save(); g.translate(at.x, at.y); g.scale(grow, grow); g.translate(-at.x, -at.y);
-      drawItem(g, it.kind, at, L, L.a, { time: t, sway: t ? Math.sin(t * 1.6 + n * 1.1) : 0, hop: p >= 0 && p < 1 && !still.matches ? Math.sin(p * Math.PI) * L.a * 0.55 : 0, pot: this.pots[n % this.pots.length] });
+      drawItem(g, it.kind, at, L, L.a, { look: this.look, time: t, sway: t ? Math.sin(t * 1.6 + n * 1.1) : 0, hop: p >= 0 && p < 1 && !still.matches ? Math.sin(p * Math.PI) * L.a * 0.55 : 0, pot: this.pots[n % this.pots.length] });
       g.restore();
     }
     drawSun(g, this.w - L.a * 1.5, L.a * 1.5, L.sunR);
+    weather(g, this.w, this.h, L.a, this.look, t);
     if (this.named) {
       const m = L.mid(this.named), size = Math.max(14, L.a * 0.42); g.font = `900 ${size}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const w = g.measureText(this.named.name).width + 26, x = clamp(m.x, w / 2 + 2, this.w - w / 2 - 2), y = Math.max(size, m.y - L.a * 2.9);
@@ -677,5 +760,5 @@ export class Bedtime extends Stage {
   }
 }
 
-export const level = (cols, rows, decl, plants, scenery = []) => ({ cols, rows, lat: 40, decl, plants: plants.map(([kind, c, r, lo = 0, hi = 12]) => ({ kind, c, r, lo, hi })), scenery: scenery.map(([kind, c, r]) => ({ kind, c, r })) });
+export const level = (cols, rows, decl, plants, scenery = [], look = 'spring') => ({ cols, rows, lat: 40, decl, look, plants: plants.map(([kind, c, r, lo = 0, hi = 12]) => ({ kind, c, r, lo, hi })), scenery: scenery.map(([kind, c, r]) => ({ kind, c, r })) });
 export { NAME, HOURS, daylight, bits, still };

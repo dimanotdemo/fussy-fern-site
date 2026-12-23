@@ -1,4 +1,4 @@
-import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, NAME, still } from './garden.js?v=24';
+import { Garden, Patch, Bedtime, level, litMasks, isHappy, sunnyHours, sunAt, seasonOf, NAME, still } from './garden.js?v=27';
 
 const $ = (s, root = document) => root.querySelector(s);
 const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
@@ -136,7 +136,7 @@ function seasons() {
   const range = $('#year-hour'), time = $('#year-clock');
   const all = [...document.querySelectorAll('.season canvas')].map((c) => {
     const [decl, a, b] = kinds[c.dataset.season];
-    return new Garden(c, level(4, 4, decl, [[a, 1, 2], [b, 2, 1]]), { pieces: [{ kind: 'tree', c: 1, r: 3 }], signs: false, smile: 'lit', hour: 12, room: 4.6 });
+    return new Garden(c, level(4, 4, decl, [[a, 1, 2], [b, 2, 1]], [], c.dataset.season), { pieces: [{ kind: 'tree', c: 1, r: 3 }], signs: false, smile: 'lit', hour: 12, room: 4.6 });
   });
   const set = (h) => { all.forEach((g) => g.setHour(h)); range.value = h; fill(range); time.textContent = clock(h); range.setAttribute('aria-valuetext', clock(h)); };
   let held = still.matches, t0 = 0; set(12);
@@ -154,7 +154,7 @@ async function today() {
   const [y, m, d] = data.start.split('-').map(Number), i = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 864e5);
   const day = data.days[i]; if (!day) return;
   const [cols, rows, decl, plants, scenery, pieces] = day, name = (a) => [data.kinds[a[0]], ...a.slice(1)];
-  const garden = new Garden(canvas, level(cols, rows, decl, plants.map(name), scenery.map(name)), { hour: 12 });
+  const garden = new Garden(canvas, level(cols, rows, decl, plants.map(name), scenery.map(name), seasonOf(now.getMonth())), { hour: 12 });
   const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), hours = [...Array(12)].filter((_, k) => sunAt(40, decl, 6.5 + k).lit).length;
   $('#today-date').textContent = `This is the one for ${date.replace(/ (\d+)$/, '\u00a0$1')}.`;
   $('#today-facts').textContent = `${plants.length} plants, ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}, ${hours} sunny hours`;
@@ -177,7 +177,7 @@ function patch() {
   const items = rows.flatMap((row, r) => row.map((s, c) => { const [kind, name] = s.split(':'); return { kind, name, c, r }; })), canvas = $('#patch canvas');
   // Planted from the middle of the island outwards.
   items.sort((a, b) => Math.hypot(a.c - 2, a.r - 2) - Math.hypot(b.c - 2, b.r - 2) || a.c - b.c);
-  const p = new Patch(canvas, items, { pots: ['terracotta', 'terracotta', 'blue', 'terracotta', 'cream', 'terracotta', 'terracotta', 'gold'] }); p.fps = 40;
+  const p = new Patch(canvas, items, { look: seasonOf(new Date().getMonth()), pots: ['terracotta', 'terracotta', 'blue', 'terracotta', 'cream', 'terracotta', 'terracotta', 'gold'] }); p.fps = 40;
   let last = null;
   const at = (e) => { const r = canvas.getBoundingClientRect(); return p.L && p.hit(e.clientX - r.left, e.clientY - r.top); };
   canvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const it = at(e); canvas.style.cursor = it ? 'pointer' : ''; if (it !== last) { last = it; p.poke(it); } });
