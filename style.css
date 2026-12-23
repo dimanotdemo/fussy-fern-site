@@ -199,3 +199,8 @@ h1, h2, h3 { font-weight: 900; text-wrap: balance; }
 
 /* On phones these lines are centered: even them out, so no last line is one or two stray words. */
 @media (max-width: 720px) { .words p, .note p, .season p { text-wrap: balance; } }
+
+/* The page that is not there: an empty garden, and Fern in the middle of it. */
+.lost { position: relative; width: min(100%, 440px); margin: 52px auto 24px; } .lost svg { display: block; width: 100%; overflow: visible; }
+.lost img { position: absolute; left: 50%; bottom: 47%; width: 34%; height: auto; transform: translateX(-50%); }
+.page p, .page li { text-wrap: pretty; }
