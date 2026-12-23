@@ -196,3 +196,6 @@ h1, h2, h3 { font-weight: 900; text-wrap: balance; }
 /* Each change of light comes in on the slant, edge to edge */
 .mine::before, .dusk::before, .help::before { content: ""; position: absolute; inset: -1px 0 auto; height: 17vw; clip-path: polygon(0 0, 100% 0, 0 100%); z-index: -1; }
 .mine::before { background: #FFF1CC; } .dusk::before { background: #FFDD7E; } .help::before { background: #4A57A0; }
+
+/* On phones these lines are centered: even them out, so no last line is one or two stray words. */
+@media (max-width: 720px) { .words p, .note p, .season p { text-wrap: balance; } }
