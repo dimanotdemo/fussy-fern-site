@@ -215,7 +215,7 @@ a.button { display: inline-block; text-decoration: none; } a.button:not(.plain) 
 .daily { min-height: 100svh; display: flex; flex-direction: column; background: linear-gradient(161deg, #FFDD7E 56%, #FFF1CC calc(56% + 1px)) fixed #FFF1CC; }
 .bench { flex: 1; display: grid; grid-template: "talk stage" auto "hand stage" 1fr / minmax(0, 5fr) minmax(0, 8fr); gap: 28px clamp(20px, 4vw, 64px); width: 100%; max-width: 1320px; margin: 0 auto; padding: clamp(8px, 4vh, 56px) clamp(32px, 5vw, 72px) 40px; }
 .talk { grid-area: talk; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px 18px; align-items: center; } .bench .stage { grid-area: stage; min-width: 0; } .hand { grid-area: hand; }
-.daily .top { max-width: 1320px; } .daily .meet { position: static; width: 100%; height: auto; margin: 0; } .daily h1 { font-size: clamp(36px, 3.6vw, 54px); line-height: 1; } #when { margin: 8px 0 0; font-weight: 800; color: #564D6E; }
+.daily .top { max-width: 1320px; } .daily .meet { position: static; width: 100%; height: auto; margin: 0; } .daily h1 { font-size: clamp(36px, 3.6vw, 54px); line-height: 1; } #when { margin: 8px 0 0; text-wrap: balance; font-weight: 800; color: #564D6E; }
 .daily #say { grid-column: 1 / -1; margin: 0; background: #fff; border-radius: 22px; padding: 16px 20px; min-height: 86px; display: grid; align-items: center; font-size: 19px; line-height: 1.42; font-weight: 800; text-wrap: balance; }
 .daily #play { outline: 0; } .daily #play canvas { height: min(68svh, 680px); min-height: 360px; }
 #tray { display: flex; justify-content: center; gap: 8px; min-height: 124px; padding: 8px; background: rgba(255, 255, 255, 0.55); border-radius: 24px; }
