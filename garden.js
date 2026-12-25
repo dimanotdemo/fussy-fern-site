@@ -29,6 +29,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const bits = (n) => { let k = 0; while (n) { n &= n - 1; k++; } return k; };
 const key = (t) => t.c + ',' + t.r;
+/** A piece that still waits in the tray has no tile yet. */
+const onBoard = (p) => p.c !== null;
 
 /* ---------- The sun and its shadows ---------- */
 
@@ -287,6 +289,13 @@ function drawPiece(g, kind, base, L, air = 0, time = 0, look = 'spring') {
   }
 }
 
+/** One piece on a small canvas of its own: in the tray, and under the finger while it is dragged. The middle of its tile is at (1.2a, 2.2a). */
+export function paintPiece(canvas, kind, a, look = 'spring') {
+  const dpr = Math.min(devicePixelRatio || 1, 3), w = a * 2.4, h = a * 2.8, g = canvas.getContext('2d');
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`; canvas.style.setProperty('--a', `${a}px`);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); drawPiece(g, kind, { x: a * 1.2, y: a * 2.2 }, { a, b: a * 0.56, lift: a * 1.2 }, 0, 0, look);
+}
+
 /* ---------- Plants ---------- */
 
 const POT = { terracotta: ['#EB8557', '#C76642', '#F59966', '#4D291A'], blue: ['#73ADEB', '#5285CC', '#94C7F7', '#1A2E59'], cream: ['#FAF2E0', '#DBD1BD', '#FFFAED', '#594740'], gold: ['#FFD14D', '#E69E1F', '#FFE680', '#663D0D'] };
@@ -492,12 +501,12 @@ export class Garden extends Stage {
     this.score();
   }
   layout() { this.L = new Layout(this.w, this.h, this.level.cols, this.level.rows, this.room); this.L.dpr = this.dpr; this.onLayout?.(); }
-  load(level, pieces) { this.level = level; this.pieces = pieces; this.drag = null; this.won = null; this.hops.clear(); this.drops.clear(); this.score(); if (this.w) this.layout(); this.dirty = true; }
+  load(level, pieces) { this.level = level; this.pieces = pieces; this.drag = null; this.nudge = null; this.won = null; this.hops.clear(); this.drops.clear(); this.score(); if (this.w) this.layout(); this.dirty = true; }
   setHour(h) { this.hour = h; this.dirty = true; }
   /** The pieces as they would stand if the one being dragged were dropped now. */
   standing() {
-    if (!this.drag) return this.pieces;
-    return this.pieces.flatMap((p, i) => (i !== this.drag.i ? [p] : this.drag.over ? [{ kind: p.kind, ...this.drag.over }] : []));
+    if (!this.drag) return this.pieces.filter(onBoard);
+    return this.pieces.flatMap((p, i) => (i !== this.drag.i ? (onBoard(p) ? [p] : []) : this.drag.over ? [{ kind: p.kind, ...this.drag.over }] : []));
   }
   score() {
     const before = this.happy;
@@ -552,7 +561,7 @@ export class Garden extends Stage {
       g.restore();
     }
     this.castShadows(sun, sun.elevation > 0 ? casters.map((s) => cast(s, sun.shadow)) : []);
-    if (this.invite) for (const { c, r } of this.pieces) {
+    if (this.invite) for (const { c, r } of this.pieces.filter(onBoard)) {
       const beat = 0.5 + 0.5 * Math.sin(t * 4); trace(g, [L.iso(c, r), L.iso(c + 1, r), L.iso(c + 1, r + 1), L.iso(c, r + 1)]);
       g.fillStyle = `rgba(255,201,60,${0.55 + 0.35 * beat})`; g.fill(); g.lineWidth = 2.5; g.lineJoin = 'round'; g.strokeStyle = C.sunDeep; g.stroke();
     }
@@ -569,17 +578,22 @@ export class Garden extends Stage {
         g.lineWidth = own ? 2.5 : 1.5; g.strokeStyle = own ? C.sunDeep : 'rgba(255,255,255,0.75)'; g.stroke();
       }
     }
+    // A hint: the tile, and the piece on it, faintly.
+    if (this.nudge) {
+      const { c, r } = this.nudge, beat = t ? 0.5 + 0.5 * Math.sin(t * 4) : 0.5; trace(g, [L.iso(c, r), L.iso(c + 1, r), L.iso(c + 1, r + 1), L.iso(c, r + 1)]);
+      g.fillStyle = `rgba(255,201,60,${0.55 + 0.35 * beat})`; g.fill(); g.lineWidth = 2.5; g.lineJoin = 'round'; g.strokeStyle = C.sunDeep; g.stroke();
+    }
     if (this.compass) {
       const o = L.iso(L.cols / 2, L.rows / 2); g.font = `800 ${Math.max(12, L.a * 0.38)}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(59,51,80,0.62)';
       for (const [n, e, d] of [['N', L.iso(L.cols / 2, 0), 0], ['E', L.iso(L.cols, L.rows / 2), 1], ['S', L.iso(L.cols / 2, L.rows), 1], ['W', L.iso(0, L.rows / 2), 0]]) {
         const x = e.x - o.x, y = e.y - o.y, len = Math.hypot(x, y); g.fillText(n, e.x + x / len * L.a * 0.75, e.y + y / len * L.a * 0.75 + d * L.thick * 0.6);
       }
     }
-    const things = [...level.scenery.map((s) => ({ ...s, what: 'piece' })), ...this.pieces.map((p, i) => ({ ...p, what: 'piece', i })).filter((p) => p.i !== this.drag?.i), ...level.plants.map((p, i) => ({ ...p, what: 'plant', i }))]
+    const things = [...level.scenery.map((s) => ({ ...s, what: 'piece' })), ...this.pieces.map((p, i) => ({ ...p, what: 'piece', i })).filter((p) => onBoard(p) && p.i !== this.drag?.i), ...(this.nudge ? [{ ...this.nudge, what: 'ghost' }] : []), ...level.plants.map((p, i) => ({ ...p, what: 'plant', i }))]
       .sort((a, b) => a.c + a.r - b.c - b.r || a.c - b.c);
     for (const th of things) {
       const at = L.mid(th);
-      if (th.what === 'piece') {
+      if (th.what === 'ghost') { g.save(); g.globalAlpha = 0.55; drawPiece(g, th.kind, at, L, 0, t, look); g.restore(); } else if (th.what === 'piece') {
         const q = (now - (this.drops.get(th.i) ?? -9)) / 0.7, air = !still.matches && th.i !== undefined && q >= 0 && q < 1 ? L.a * 1.4 * Math.exp(-5 * q) * Math.abs(Math.cos(q * 2.6 * Math.PI)) : 0;
         const nudge = this.invite && th.i !== undefined && t ? L.a * 0.22 * Math.max(0, Math.sin((t % 2.6) * 7)) * (t % 2.6 < 0.9 ? 1 : 0) : 0;
         drawPiece(g, th.kind, at, L, air + nudge, t, look);
@@ -593,10 +607,6 @@ export class Garden extends Stage {
     weather(g, this.w, this.h, L.a, look, t);
     if (this.signs) this.paintSigns();
     if (this.showSun) { const s = L.sun(sun), bob = t ? Math.sin(t * 1.5) * L.sunR * 0.08 : 0; this.sunSpot = s; drawSun(g, s.x, s.y + bob, L.sunR, { dim: !sun.lit }); }
-    if (this.drag) {
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = 16 * this.dpr; g.shadowOffsetY = 12 * this.dpr;
-      const f = this.drag; drawPiece(g, this.pieces[f.i].kind, { x: f.x, y: f.y }, L, 0, 0, look); g.restore();
-    }
     if (this.won) this.confetti(now - this.won);
   }
   /** A thing standing in someone else's shadow is painted a little cooler and darker. */

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fussy Fern: play today's garden</title>
+<link rel="canonical" href="https://fussyfern.com/play">
+<meta name="description" content="One garden a day, the same for everybody. Place the trees and hedges so every plant gets the hours of sun it wants. Free, in your browser.">
+<meta name="theme-color" content="#FFDD7E">
+<meta name="color-scheme" content="light">
+<meta property="og:site_name" content="Fussy Fern">
+<meta property="og:title" content="Can you please Fern today?">
+<meta property="og:url" content="https://fussyfern.com/play">
+<meta property="og:type" content="website">
+<meta property="og:description" content="One garden a day, the same for everybody. Play it free in your browser.">
+<meta property="og:image" content="https://fussyfern.com/assets/img/share.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A scowling fern in a clay pot beside a small garden with a tree and its shadow">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=27">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<script type="module" src="daily.js?v=1"></script>
+</head>
+<body class="home daily">
+<nav class="top">
+  <a class="brand" href="./"><img src="assets/img/icon-80.webp" alt="" width="40" height="40">Fussy Fern</a>
+  <span class="top-links"><a href="./#help">Help</a></span>
+</nav>
+<main class="bench">
+  <div class="talk">
+    <img class="meet" src="assets/fern-fussy.svg" alt="" width="230" height="227">
+    <div><h1 id="title">Today's garden</h1><p id="when">&nbsp;</p></div>
+    <p id="say" aria-live="polite">Fern is getting the garden ready.</p>
+  </div>
+  <div class="stage">
+    <div id="play" tabindex="-1"><canvas role="img" aria-label="Today's garden" aria-describedby="plants"></canvas></div>
+    <ul id="plants" class="unseen" aria-label="The plants"></ul>
+    <div class="dial">
+      <output id="clock" for="hour">12:00 pm</output>
+      <input id="hour" type="range" min="6.5" max="17.5" step="0.05" value="12" aria-label="Time of day">
+      <button id="run" class="button plain" type="button">Play the day</button>
+    </div>
+  </div>
+  <div class="hand">
+    <div id="working">
+      <div id="tray" role="group" aria-label="Pieces to place"></div>
+      <div class="tools"><button id="undo" class="button plain" type="button">Undo</button><button id="again" class="button plain" type="button">Start over</button><button id="hint" class="button plain" type="button">Hint</button></div>
+      <button id="skip" class="button plain" type="button" hidden>Skip to today's garden</button>
+    </div>
+    <button id="onward" class="button" type="button" hidden>Play today's garden</button>
+    <section id="done" aria-labelledby="done-title" hidden>
+      <h2 id="done-title" tabindex="-1"></h2>
+      <p id="done-tally"></p>
+      <p id="faces" role="img"></p>
+      <button id="share" class="button" type="button">Share</button>
+      <p id="shared" role="status"></p>
+      <textarea id="copy" readonly rows="6" aria-label="Your result, to copy" hidden></textarea>
+      <p class="more">A new garden opens at midnight. The app for iPhone and iPad, with streaks and a garden of your own, is coming soon to the App&nbsp;Store.</p>
+    </section>
+  </div>
+</main>
+<noscript><p class="bench">Today's garden needs JavaScript to play.</p></noscript>
+</body>
+</html>

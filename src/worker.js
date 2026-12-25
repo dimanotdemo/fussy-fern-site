@@ -13,6 +13,8 @@ export default {
     if (found.ok && lasting) page.headers.set('cache-control', 'public, max-age=31536000, immutable');
     // no-transform keeps Cloudflare from adding its analytics script: the privacy policy says there is none.
     else if ((found.headers.get('content-type') || '').includes('text/html')) page.headers.set('cache-control', 'public, max-age=0, must-revalidate, no-transform');
+    // Previews (any address but the real one) stay out of search engines.
+    if (url.hostname !== 'fussyfern.com') page.headers.set('x-robots-tag', 'noindex, nofollow');
     return page;
   },
 };
