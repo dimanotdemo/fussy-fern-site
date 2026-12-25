@@ -13,6 +13,8 @@
     { "pattern": "sundialgarden.app", "custom_domain": true },
     { "pattern": "www.sundialgarden.app", "custom_domain": true }
   ],
+  // Daily totals for /play (src/count.js). New tables: npx wrangler d1 migrations apply fussy-fern-counts --remote
+  "d1_databases": [{ "binding": "COUNTS", "database_name": "fussy-fern-counts", "database_id": "ff469de5-03a6-46a6-845d-3f96178d01bc" }],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

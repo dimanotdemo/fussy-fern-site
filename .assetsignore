@@ -9,3 +9,5 @@ wrangler.jsonc
 _*.html
 .claude/
 src/
+tools/
+migrations/
