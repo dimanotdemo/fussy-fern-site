@@ -1,6 +1,6 @@
-import { Garden, Patch, Bedtime, level, sunAt, seasonOf, NAME, still } from './garden.js?v=28';
-import { board, dial, report, wish, clock, fill } from './board.js?v=1';
-import { dayOf, count } from './rules.js?v=1';
+import { Garden, Patch, Bedtime, level, sunAt, seasonOf, NAME, still } from './garden.js?v=29';
+import { board, dial, report, wish, clock, fill } from './board.js?v=2';
+import { dayOf, count } from './rules.js?v=2';
 
 const $ = (s, root = document) => root.querySelector(s);
 const mix = (a, b, t) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)).join(' ')})`;

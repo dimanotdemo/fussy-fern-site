@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 globalThis.matchMedia = () => ({ matches: true }); globalThis.Image = class {};
 const { register } = await import('node:module');
 register('data:text/javascript,' + encodeURIComponent(`export async function load(u, c, n) { return n(u, /\\/(garden|rules)\\.js/.test(u) ? { ...c, format: 'module' } : c); }`));
-const { litMasks } = await import('../garden.js?v=28'), R = await import('../rules.js');
+const { litMasks } = await import('../garden.js?v=29'), R = await import('../rules.js');
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), data = read(new URL('../assets/dailies.json', import.meta.url)), app = read(process.argv[2]);
 
 assert.equal(data.days.length, app.length);

@@ -1,6 +1,6 @@
 // The rules of the Daily that are not drawing: which garden is today's, hints, and the result people share.
 // The app follows the same share text, so change it in both places or in neither.
-import { level, litMasks, isHappy, seasonOf } from './garden.js?v=28';
+import { level, litMasks, isHappy, seasonOf } from './garden.js?v=29';
 
 const key = (t) => `${t.c},${t.r}`;
 export const placed = (p) => p.c !== null;

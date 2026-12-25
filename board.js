@@ -1,7 +1,7 @@
 // Playing a garden with a mouse, a finger, a keyboard or a screen reader. The practice gardens on the
 // home page and today's garden on /play both use this.
-import { NAME, sunnyHours, paintPiece, still } from './garden.js?v=28';
-import { placed } from './rules.js?v=1';
+import { NAME, sunnyHours, paintPiece, still } from './garden.js?v=29';
+import { placed } from './rules.js?v=2';
 
 export const clock = (h) => { const m = Math.round(h * 60 / 5) * 5, hh = Math.floor(m / 60); return `${(hh + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
 export const fill = (range) => range.style.setProperty('--at', `${(range.value - range.min) / (range.max - range.min) * 100}%`);

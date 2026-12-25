@@ -434,6 +434,13 @@ function drawPlant(g, kind, base, a, { happy = true, sway = 0, hop = 0, pot = 't
 }
 
 /** Anything that can stand in My Garden. */
+/** The garden's plants after each move, a row per move: '1' is happy, '0' is not. */
+export function paintMoods(canvas, plants, rows, a = rows.length > 4 ? 17 : 22) {
+  const dpr = Math.min(devicePixelRatio || 1, 3), col = a * 2.3, line = a * 2.75, w = col * plants.length, h = line * rows.length + a * 0.3, g = canvas.getContext('2d');
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rows.forEach((row, r) => plants.forEach((p, i) => drawPlant(g, p.kind, { x: col * (i + 0.5), y: line * r + a * 2.4 }, a, { happy: row[i] === '1' })));
+}
+
 function drawItem(g, kind, base, L, a, opts) {
   const hop = opts.hop || 0;
   if (kind === 'pond') return drawPiece(g, 'pond', base, L, 0, opts.time, opts.look);

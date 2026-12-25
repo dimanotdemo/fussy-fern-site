@@ -1,6 +1,6 @@
-import { Garden, level, NAME, still } from './garden.js?v=28';
-import { board, dial, report, wish, cap } from './board.js?v=1';
-import { dayOf, solutions, hint, isSolved, placed, count, tally, verdict, faces, shareText } from './rules.js?v=1';
+import { Garden, level, NAME, still, paintMoods } from './garden.js?v=29';
+import { board, dial, report, wish, cap } from './board.js?v=2';
+import { dayOf, solutions, hint, isSolved, placed, count, tally, verdict, shareText } from './rules.js?v=2';
 
 const $ = (s) => document.querySelector(s), box = $('#play'), say = $('#say'), fern = $('.meet'), tray = $('#tray');
 const PRACTICE = { level: level(4, 4, 0, [['fern', 1, 1, 0, 6]]), kinds: ['tree'] };
@@ -34,7 +34,7 @@ function show() {
   $('#working').hidden = state.solved; $('#onward').hidden = !(practice && state.solved); $('#skip').hidden = !practice; $('.tools').hidden = practice; $('#done').hidden = practice || !state.solved;
   if (state.solved && !practice) {
     const r = result(); $('#done-title').textContent = verdict(r); $('#done-tally').textContent = `${tally(r)}. The fewest possible is ${r.par}.`;
-    $('#faces').textContent = faces(r.rows); $('#faces').setAttribute('aria-label', `Faces after ${r.rows.length > 6 ? 'your last 6 moves' : 'each move'}, ending with everybody happy`);
+    paintMoods($('#faces'), garden.level.plants, r.rows.slice(-6)); $('#faces').setAttribute('aria-label', `The plants after ${r.rows.length > 6 ? 'your last 6 moves' : 'each move'}, ending with everybody happy`);
   }
 }
 const result = () => ({ number: today.number, moves: state.moves, hints: state.hints, rows: state.rows, par: garden.pieces.length });
