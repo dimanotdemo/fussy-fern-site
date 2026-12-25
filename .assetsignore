@@ -10,3 +10,4 @@ _*.html
 .claude/
 src/
 tools/
+migrations/

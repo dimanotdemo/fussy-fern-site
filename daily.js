@@ -19,6 +19,15 @@ const row = () => garden.happy.map((h) => (h ? '1' : '0')).join('');
 
 function save() { if (!practice) keep.set('fern-today', { number: today.number, pieces: garden.pieces, moves: state.moves, hints: state.hints, rows: state.rows, solved: state.solved }); }
 
+/** Adds one to a daily total on our site (src/count.js), once per garden in this browser. Only what happened is sent, never who or how. */
+const told = keep.get('fern-counted');
+let counted = told?.number === today?.number ? told.events : [];
+function tell(event) {
+  if (practice || counted.includes(event)) return;
+  counted = [...counted, event]; keep.set('fern-counted', { number: today.number, events: counted });
+  try { navigator.sendBeacon(`count?event=${event}&garden=${today.number}`); } catch { /* not counted */ }
+}
+
 /** The line in Fern's bubble: the first plant that is not happy yet. */
 function speak() {
   const cross = report(garden).find((r) => !r.ok), left = garden.pieces.filter((p) => !placed(p));
@@ -42,8 +51,8 @@ const result = () => ({ number: today.number, moves: state.moves, hints: state.h
 /** After a piece went somewhere. Back into the tray is free, just like in the app. */
 function moved(i, before) {
   past.push({ pieces: before, moves: state.moves, rows: state.rows });
-  if (placed(garden.pieces[i])) state = { ...state, moves: state.moves + 1, rows: [...state.rows, row()] };
-  state.solved = isSolved(garden.level, garden.pieces); if (state.solved) finish(); show(); save();
+  if (placed(garden.pieces[i])) { tell('started'); state = { ...state, moves: state.moves + 1, rows: [...state.rows, row()] }; }
+  state.solved = isSolved(garden.level, garden.pieces); if (state.solved) { tell('solved'); finish(); } show(); save();
 }
 function finish() {
   past = []; garden.won = performance.now() / 1000; pieces.lock(true); if (practice) keep.set('fern-met', true);
@@ -63,7 +72,7 @@ function open(trial) {
   state.solved = isSolved(G.level, garden.pieces); if (state.solved) pieces.lock(true);
   $('#title').textContent = trial ? 'A quick practice' : 'Today\'s garden'; $('#when').textContent = trial ? 'New here? One plant, one tree' : `${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, #${today.number}`;
   garden.canvas.setAttribute('aria-label', trial ? 'The practice garden' : `Today's garden, ${G.level.cols} by ${G.level.rows} tiles`);
-  $('#shared').textContent = ''; $('#copy').hidden = true; show();
+  $('#shared').textContent = ''; $('#copy').hidden = true; show(); tell('opened');
 }
 
 $('#undo').addEventListener('click', () => { const last = past.pop(); if (!last) return; pieces.set(last.pieces); state = { ...state, moves: last.moves, rows: last.rows }; show(); save(); });
@@ -78,11 +87,13 @@ $('#hint').addEventListener('click', () => {
 $('#skip').addEventListener('click', () => { keep.set('fern-met', true); open(false); });
 $('#onward').addEventListener('click', () => { open(false); tray.firstElementChild?.focus({ preventScroll: true }); });
 $('#share').addEventListener('click', async () => {
-  const text = shareText(result()), note = $('#shared');
+  const text = shareText(result()), note = $('#shared'); tell('shared');
   if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { return await navigator.share({ text }); } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it anywhere.'; } catch { const c = $('#copy'); c.hidden = false; c.value = text; c.focus(); c.select(); note.textContent = 'Copy this and paste it anywhere.'; }
 });
+// The App Store link, once there is one: <a data-store href=...>.
+document.addEventListener('click', (e) => { if (e.target.closest?.('a[data-store]')) tell('store'); });
 // Left open past midnight: a finished or untouched garden makes way for the new one; one in progress stays.
-document.addEventListener('visibilitychange', () => { if (document.hidden || !data || practice) return; const now = dayOf(data, new Date()); if (now && now.number !== today?.number && (state.solved || !garden.pieces.some(placed))) { today = now; open(false); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden || !data || practice) return; const now = dayOf(data, new Date()); if (now && now.number !== today?.number && (state.solved || !garden.pieces.some(placed))) { today = now; counted = []; open(false); } });
 
 if (!today) { say.textContent = 'Today\'s garden did not load. Check your connection and open this page again.'; $('#working').hidden = true; } else open(!keep.get('fern-met') && !keep.get('fern-today'));
